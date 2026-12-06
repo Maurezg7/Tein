@@ -54,15 +54,18 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Reproductor
 - Interfaz adaptable: celulares chicos y grandes, tablets en vertical y horizontal
-- Colores del reproductor tomados de la portada
+- Fondo del reproductor con la portada desenfocada
 - Play / pausa, anterior / siguiente y barra de progreso
-- Volumen, aleatorio y repetir (todo / una)
+- Aleatorio y repetir (todo / una); volumen con las teclas del teléfono y control en pantalla en PC y tablet
+- Temporizador de apagado: 15, 30 o 60 minutos
+- Mini reproductor: deslizá a los lados para cambiar de tema
+- Accesos a cola y ecualizador desde el reproductor
 - Cola editable: reproducir a continuación, agregar, quitar
 - Segundo plano con controles en la notificación y la pantalla de bloqueo. En Android 10 o superior, expandí el control multimedia y arrastrá la barra para saltar a otro segundo (la presentación depende del teléfono).
 - Controles de auriculares y pausa al desconectarlos
 - Si otra app reproduce audio o video, Tein se pausa, espera y retoma sola desde el mismo segundo cuando la otra termina
 - **Ecualizador** de 5 bandas con presets (Graves, Agudos, Rock, Pop, Voz, Electrónica) y ajuste manual
-- **69 diseños en Ajustes**. De ellos, **40 son skins completas** al estilo Winamp: cambian los paneles, botones, biseles y barras de navegación, además del color de fondo. Los fondos son lisos, sin figuras; en los demás diseños los botones y portadas tienen relieve y sombra. El mini reproductor tiene display LCD y espectro animado. Comparten la navegación de Tein: no importan archivos `.wsz`.
+- **69 diseños en Ajustes**, en una grilla con vista previa de cada uno. De ellos, **40 son skins completas** al estilo Winamp: cambian los paneles, botones, biseles y barras de navegación, además del color de fondo. Los fondos son lisos, sin figuras; en los demás diseños los botones y portadas tienen relieve y sombra. El mini reproductor tiene display LCD y espectro animado. Comparten la navegación de Tein: no importan archivos `.wsz`.
   - Colores: Violeta, Océano, Esmeralda, Atardecer, Rosa y Negro puro
   - Estilo Winamp: Winamp Clásico, Winamp Bento, Amp Matrix, Amp Neón, Amp Lava y Amp Hielo (bordes rectos y colores fosforescentes)
   - Inspirados en skins del [Winamp Skin Museum](https://skins.webamp.org/): Amp Circuito, Amp Búnker, Amp 8-bit, Amp Terminal, Amp Infierno, Amp Glow, Amp Denim, Amp Biomecánico, Amp Refresco, Amp Aventura y Amp Acero
@@ -94,7 +97,8 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Descargas
 - En **Descargar**, buscá por nombre en YouTube y bajá con un toque. **Historial** lista lo que ya bajaste.
-- Elegí **Apple Music** para buscar la canción por nombre en el catálogo gratuito de iTunes (título, artista y portada); el audio se baja de la coincidencia en YouTube. Spotify no ofrece búsqueda por nombre sin cuenta de desarrollador: pegá el enlace.
+- Elegí **Apple Music** para buscar la canción por nombre en el catálogo gratuito de iTunes (título, artista y portada); el audio se baja de la coincidencia en YouTube.
+- Elegí **Spotify** para buscar por nombre en su catálogo público, sin cuenta (título, artista y portada); el audio también se baja de la coincidencia en YouTube. Usa la misma consulta que el reproductor web de Spotify, que no es una API oficial: si deja de responder, pegá el enlace de la canción.
 - Elegí **SoundCloud** o **Audius** para buscar por nombre, o pegá un enlace público. SoundCloud solo descarga MP3 que el autor distribuye en su feed RSS; para pistas de solo escucha, usá el botón de enlace para abrir SoundCloud. Las listas muestran las pistas visibles en su página pública.
 - Audius muestra pistas con descarga pública habilitada, sin acceso restringido. Se guarda el formato original si es compatible. No se convierten streams en archivos descargables.
 - Pegá links de videos o playlists de YouTube. Aunque el enlace sea largo, el botón **Buscar** queda visible y se envía el texto completo.
@@ -112,7 +116,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- **Peso de descarga:** el APK firmado de **1.5.0 pesa 21,29 MB** (21.292.407 bytes; 20,31 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.6.0 pesa 21,37 MB** (21.366.135 bytes; 20,38 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 

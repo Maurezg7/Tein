@@ -272,6 +272,69 @@ export component InputField inherits LineEdit {
     height: 46px;
 }
 
+/// Rounded search box with a magnifier; square and bevel-coloured in skins.
+export component SearchField inherits Rectangle {
+    in property <string> placeholder-text;
+    in-out property <string> text <=> input.text;
+    callback edited(string);
+    callback accepted(string);
+    in property <bool> clearable: false;
+    property <length> tail: clearable && input.text != "" ? 88px : 58px;
+    min-width: 1px;
+    preferred-width: 1px;
+    horizontal-stretch: 1;
+    height: 46px;
+    border-radius: Palette.skin ? 0px : 23px * Palette.round;
+    background: Palette.surface-2;
+    border-width: input.has-focus || Palette.skin ? 1px : 0px;
+    border-color: input.has-focus ? Palette.accent : Palette.stroke;
+    Icon {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        commands: Icons.search;
+        tint: input.has-focus ? Palette.text : Palette.muted;
+        size: 20px;
+    }
+    if input.text == "": Text {
+        x: 44px;
+        width: parent.width - root.tail;
+        text: root.placeholder-text;
+        color: Palette.muted;
+        font-size: 15px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    input := TextInput {
+        x: 44px;
+        width: parent.width - root.tail;
+        y: (parent.height - self.height) / 2;
+        height: 22px;
+        color: Palette.text;
+        font-size: 15px;
+        single-line: true;
+        vertical-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.placeholder-text;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(self.text); }
+    }
+    if root.clearable && input.text != "": IconButton {
+        x: parent.width - self.width - 4px;
+        y: (parent.height - self.height) / 2;
+        width: 40px;
+        height: 40px;
+        icon: Icons.close;
+        icon-size: 18px;
+        tint: Palette.muted;
+        accessible-role: button;
+        accessible-label: "Borrar búsqueda";
+        clicked => {
+            input.text = "";
+            root.edited("");
+        }
+    }
+}
+
 export component ListRow inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;

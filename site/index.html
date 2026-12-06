@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tein · Reproductor de música liviano hecho en Rust</title>
+<meta name="description" content="Tein reproduce tu música local, busca y descarga canciones, edita portadas y cambia de aspecto con 69 diseños. Gratis para Android, Windows y Linux.">
+<meta property="og:title" content="Tein · Reproductor de música">
+<meta property="og:description" content="Tu biblioteca, buscador, descargas y 69 diseños en una app liviana.">
+<meta property="og:image" content="https://maurezg7.github.io/Tein/img/reproductor.webp">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0d0b14;--panel:#17131f;--line:#2a2338;--text:#f3f0fa;--muted:#a59fb8;--accent:#8b5cf6;--accent-2:#a78bfa}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent-2)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--text);text-decoration:none}
+.brand img{width:34px;height:34px;border-radius:9px}
+nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:15px}
+nav a:hover{color:var(--text)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 70px}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}
+h1 span{color:var(--accent-2)}
+.lead{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34em}
+.btn{display:inline-block;padding:14px 24px;border-radius:999px;font-weight:600;text-decoration:none;margin:0 10px 10px 0}
+.btn.main{background:var(--accent);color:#fff}
+.btn.main:hover{background:#7c4df0}
+.btn.alt{border:1px solid var(--line);color:var(--text)}
+.btn.alt:hover{border-color:var(--accent)}
+.small{font-size:14px;color:var(--muted)}
+.phone{width:min(300px,78vw);height:auto;border-radius:28px;border:6px solid #221c2e;box-shadow:0 30px 80px #8b5cf640;display:block;margin:0 auto}
+h2{font-size:30px;margin:0 0 8px;letter-spacing:-.01em}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.sub{color:var(--muted);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.shots img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;white-space:nowrap}
+ol{padding-left:20px;color:var(--muted)}
+ol b{color:var(--text)}
+.note{background:var(--panel);border-left:3px solid var(--accent);padding:14px 18px;border-radius:8px;color:var(--muted);font-size:15px;margin-top:22px}
+footer{padding:36px 0 50px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:16px}.shots{grid-template-columns:repeat(2,1fr)}nav a{margin-left:12px}nav a.hide{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="#"><img src="logo.svg" alt="">Tein</a>
+  <nav>
+    <a class="hide" href="#funciones">Funciones</a>
+    <a class="hide" href="#disenos">Diseños</a>
+    <a href="#descargas">Descargas</a>
+    <a href="https://github.com/Maurezg7/Tein">GitHub</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div>
+    <h1>Tu música, <span>con el aspecto que quieras.</span></h1>
+    <p class="lead">Tein es un reproductor liviano hecho en Rust. Escucha tu biblioteca sin conexión, busca y descarga canciones, corrige portadas y cambia toda la app entre 69 diseños.</p>
+    <a class="btn main" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar para Android</a>
+    <a class="btn alt" href="#descargas">Windows y Linux</a>
+    <p class="small">Gratis y de código abierto (MIT). APK de 21 MB para Android 8.0 a 15, ARM de 32 y 64 bits.</p>
+  </div>
+  <img class="phone" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor de Tein con la portada de fondo">
+</div>
+
+<section id="funciones">
+  <h2>Qué hace</h2>
+  <p class="sub">Todo lo de un reproductor de música, en una sola app.</p>
+  <div class="grid">
+    <div class="card"><h3>Biblioteca local</h3><p>Encuentra tus MP3, FLAC, OGG, M4A y WAV, y los ordena por canción, artista y álbum. Funciona sin Internet.</p></div>
+    <div class="card"><h3>Buscar y descargar</h3><p>Busca por nombre en YouTube, Spotify, Apple Music, SoundCloud y Audius, o pegá el enlace de una canción, álbum o playlist.</p></div>
+    <div class="card"><h3>Reproducción completa</h3><p>Cola, playlists, favoritos, aleatorio, repetir, ecualizador de cinco bandas y temporizador de apagado.</p></div>
+    <div class="card"><h3>Segundo plano</h3><p>En Android sigue sonando con la pantalla apagada, con controles en la notificación y en la pantalla de bloqueo.</p></div>
+    <div class="card"><h3>Portadas y datos</h3><p>Completa título, artista, álbum, año y portada, y te deja editarlos a mano.</p></div>
+    <div class="card"><h3>Liviano</h3><p>Sin Electron ni navegador embebido: código nativo en Rust con interfaz Slint.</p></div>
+  </div>
+  <div class="note">Spotify y Apple Music se usan solo para leer título, artista y portada; el audio se baja de la coincidencia en YouTube. Tein no extrae audio con DRM. Descargá únicamente contenido que tengas permiso de guardar.</div>
+</section>
+
+<section id="disenos">
+  <h2>69 diseños</h2>
+  <p class="sub">Temas de color y skins completas al estilo Winamp: cambian marcos, botones, barras y la pantalla tipo LCD.</p>
+  <div class="shots">
+    <img loading="lazy" src="img/biblioteca.webp" width="540" height="1065" alt="Biblioteca">
+    <img loading="lazy" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor">
+    <img loading="lazy" src="img/disenos.webp" width="540" height="1065" alt="Selector de diseños">
+    <img loading="lazy" src="img/skin.webp" width="540" height="1065" alt="Skin estilo Winamp">
+  </div>
+</section>
+
+<section id="descargas">
+  <h2>Descargas</h2>
+  <p class="sub">Elegí tu sistema. Todas son gratuitas.</p>
+  <table>
+    <tr><th>Sistema</th><th>Archivo</th><th class="r">Versión</th></tr>
+    <tr><td>Android</td><td><a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Tein.apk</a></td><td class="r">Última</td></tr>
+    <tr><td>Windows (64 bits)</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/Tein-1.4.0-windows-x64.zip">ZIP portátil</a></td><td class="r">1.4.0</td></tr>
+    <tr><td>Debian / Ubuntu</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein_1.4.0-1_amd64.deb">Paquete DEB</a></td><td class="r">1.4.0</td></tr>
+    <tr><td>Fedora</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein-1.4.0-1.x86_64.rpm">Paquete RPM</a></td><td class="r">1.4.0</td></tr>
+    <tr><td>Arch Linux</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein-1.4.0-1-x86_64.pkg.tar.zst">Paquete para pacman</a></td><td class="r">1.4.0</td></tr>
+    <tr><td>Void Linux (glibc)</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein-1.4.0_1.x86_64.xbps">Paquete XBPS</a></td><td class="r">1.4.0</td></tr>
+    <tr><td>Mac, iPhone y iPad</td><td><a href="https://github.com/Maurezg7/Tein/pull/1">En desarrollo: se compila con Xcode</a></td><td class="r">Sin publicar</td></tr>
+  </table>
+  <p class="small" style="margin-top:14px">Comprobá los paquetes de PC con los <a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">Releases</a>.</p>
+
+  <h2 style="margin-top:44px;font-size:22px">Instalar en Android</h2>
+  <ol>
+    <li><b>Descargá</b> el APK desde el botón de arriba.</li>
+    <li><b>Abrilo</b> y permití instalar apps desde tu navegador si Android lo pide.</li>
+    <li><b>Dale permiso</b> de música y notificaciones al abrir Tein.</li>
+  </ol>
+  <p class="small">El ejecutable de Windows no tiene firma digital, así que Windows puede mostrar un aviso al abrirlo.</p>
+</section>
+
+<footer>
+  Tein es software libre bajo licencia MIT. <a href="https://github.com/Maurezg7/Tein">Código fuente</a> · <a href="https://github.com/Maurezg7/Tein/issues">Reportar un problema</a><br>
+  Los diseños están inspirados en estilos conocidos y no usan personajes, logos ni material de terceros.
+</footer>
+</div>
+</body>
+</html>

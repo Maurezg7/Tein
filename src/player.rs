@@ -4,7 +4,10 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
 pub enum Cmd {
-    Play { queue: Vec<Track>, index: usize },
+    Play {
+        queue: Vec<Track>,
+        index: usize,
+    },
     Toggle,
     Next,
     Prev,
@@ -18,6 +21,8 @@ pub enum Cmd {
     Remove(usize),
     Forget(String),
     Refresh(Track),
+    /// Pause after this many minutes; 0 cancels.
+    Sleep(u32),
     Snapshot,
 }
 
@@ -40,6 +45,7 @@ pub enum Event {
     Rescan,
     FolderPicked,
     ImagePicked,
+    SleepDone,
 }
 
 #[derive(Clone)]
@@ -74,6 +80,7 @@ pub fn spawn(
                 parked: None,
                 #[cfg(target_os = "ios")]
                 resume_interrupted: false,
+                sleep_until: None,
                 on_event: Box::new(on_event),
             };
             engine.run(rx);
@@ -98,6 +105,7 @@ struct Engine {
     parked: Option<f32>,
     #[cfg(target_os = "ios")]
     resume_interrupted: bool,
+    sleep_until: Option<std::time::Instant>,
     on_event: Box<dyn Fn(Event) + Send>,
 }
 
@@ -146,6 +154,16 @@ impl Engine {
                     platform::ACTION_IMAGE => (self.on_event)(Event::ImagePicked),
                     _ => {}
                 }
+            }
+            if self
+                .sleep_until
+                .is_some_and(|t| std::time::Instant::now() >= t)
+            {
+                self.sleep_until = None;
+                if self.playing {
+                    self.handle(Cmd::Toggle);
+                }
+                (self.on_event)(Event::SleepDone);
             }
             if self.playing && self.sink.as_ref().is_some_and(|s| s.empty()) {
                 self.finished();
@@ -239,6 +257,10 @@ impl Engine {
                 }
             }
             Cmd::Seek(secs) => self.seek(secs),
+            Cmd::Sleep(minutes) => {
+                self.sleep_until = (minutes > 0)
+                    .then(|| std::time::Instant::now() + Duration::from_secs(minutes as u64 * 60));
+            }
             Cmd::Volume(v) => {
                 self.volume = v.clamp(0.0, 1.0);
                 if let Some(s) = &self.sink {
@@ -592,6 +614,9 @@ mod tests {
             duration: 60.0,
             cover: None,
             parked: Some(8.0),
+            #[cfg(target_os = "ios")]
+            resume_interrupted: false,
+            sleep_until: None,
             on_event: Box::new(move |ev| tx.send(ev).unwrap()),
         };
         engine.seek(24.5);
