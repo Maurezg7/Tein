@@ -71,28 +71,6 @@ fn desktop_paths() -> Paths {
     finish(data, cache, music.join("Tein"), vec![music])
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn folder_picker_accepts_only_real_descendants() {
-        let root = std::env::temp_dir().join(format!("tein-folders-{:016x}", fastrand::u64(..)));
-        let docs = root.join("Documents");
-        let music = docs.join("Mi música");
-        let other = root.join("Documents-fuera");
-        std::fs::create_dir_all(&music).unwrap();
-        std::fs::create_dir(&other).unwrap();
-        assert_eq!(super::documents_subdir(&docs, &music), Some(music));
-        assert_eq!(super::documents_subdir(&docs, &docs), Some(docs.clone()));
-        assert_eq!(super::documents_subdir(&docs, &other), None);
-        #[cfg(unix)]
-        {
-            std::os::unix::fs::symlink(&other, docs.join("enlace")).unwrap();
-            assert_eq!(super::documents_subdir(&docs, &docs.join("enlace")), None);
-        }
-        std::fs::remove_dir_all(root).unwrap();
-    }
-}
-
 #[cfg(target_os = "android")]
 pub fn init_android(app: &slint::android::AndroidApp) {
     let internal = app
@@ -141,5 +119,27 @@ fn finish(
         cache_dir,
         download_dir,
         music_dirs,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn folder_picker_accepts_only_real_descendants() {
+        let root = std::env::temp_dir().join(format!("tein-folders-{:016x}", fastrand::u64(..)));
+        let docs = root.join("Documents");
+        let music = docs.join("Mi música");
+        let other = root.join("Documents-fuera");
+        std::fs::create_dir_all(&music).unwrap();
+        std::fs::create_dir(&other).unwrap();
+        assert_eq!(super::documents_subdir(&docs, &music), Some(music));
+        assert_eq!(super::documents_subdir(&docs, &docs), Some(docs.clone()));
+        assert_eq!(super::documents_subdir(&docs, &other), None);
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&other, docs.join("enlace")).unwrap();
+            assert_eq!(super::documents_subdir(&docs, &docs.join("enlace")), None);
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

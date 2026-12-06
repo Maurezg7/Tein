@@ -230,7 +230,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui.global::<State>()
             .set_download_dir(folder_label(&crate::paths::download_dir()).into());
     });
-    with(|ui, core| refresh_library(ui, core));
+    with(refresh_library);
     rescan();
     bind(&ui);
     send(Cmd::Snapshot);

@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 format=${1:?Uso: package.sh deb|rpm|arch|void|windows RUTA_AL_BINARIO [DIRECTORIO_DE_SALIDA]}
 bin=$(realpath "${2:?Falta el ejecutable compilado}")
-version=1.4.0
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)
 mkdir -p "${3:-$root/target/dist}"
 out=$(realpath "${3:-$root/target/dist}")
 work=$(mktemp -d)
@@ -15,7 +15,8 @@ cd "$work"
 if [[ $format == windows ]]; then
     file "$bin" | grep -q 'PE32+ executable.*x86-64'
     install -m 755 "$bin" Tein.exe
-    cp "$root/LICENSE" "$root/ui/fonts/VT323-OFL.txt" "$here/LEEME.txt" .
+    cp "$root/LICENSE" "$root/ui/fonts/VT323-OFL.txt" .
+    sed "s/@VERSION@/$version/" "$here/LEEME.txt" > LEEME.txt
     zip -q -9 "$work/Tein-$version-windows-x64.zip" Tein.exe LICENSE VT323-OFL.txt LEEME.txt
     mv "$work/Tein-$version-windows-x64.zip" "$out/"
     exit
@@ -47,12 +48,12 @@ EOF
 rpm)
     mkdir -p SOURCES
     tar czf SOURCES/payload.tar.gz -C stage usr
-    rpmbuild -bb --define "_topdir $work" --define '_build_id_links none' "$here/tein.spec"
+    rpmbuild -bb --define "tein_version $version" --define "_topdir $work" --define '_build_id_links none' "$here/tein.spec"
     cp RPMS/x86_64/*.rpm "$out/"
     ;;
 arch)
     tar czf payload.tar.gz -C stage usr
-    cp "$here/PKGBUILD" .
+    sed "s/@VERSION@/$version/" "$here/PKGBUILD" > PKGBUILD
     makepkg -g >> PKGBUILD
     PKGEXT=.pkg.tar.zst makepkg
     cp ./*.pkg.tar.zst "$out/"

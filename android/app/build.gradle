@@ -2,6 +2,9 @@ plugins {
     id "com.android.application"
 }
 
+def cargoToml = file("${rootDir}/../Cargo.toml").text
+def cargoVersion = (cargoToml =~ /(?m)^version = "(.*)"/)[0][1]
+def cargoVersionCode = ((cargoToml =~ /(?m)^version_code = (\d+)/)[0][1]) as int
 def cargoAbis = ["arm64-v8a", "armeabi-v7a", "x86_64"]
 
 android {
@@ -13,8 +16,8 @@ android {
         applicationId "com.tein.app"
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName "1.4.0"
+        versionCode cargoVersionCode
+        versionName cargoVersion
     }
 
     signingConfigs {

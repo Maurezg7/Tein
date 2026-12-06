@@ -24,6 +24,16 @@ export component Bevel inherits Rectangle {
     Rectangle { x: root.width - root.depth; y: 0; width: root.depth; background: root.b; }
 }
 
+/// Lit top edge and shaded base that give flat controls some volume.
+export component Depth inherits Rectangle {
+    in property <length> radius;
+    in property <bool> pressed;
+    border-radius: root.radius;
+    border-width: 1px;
+    border-color: #ffffff1c;
+    background: root.pressed ? @linear-gradient(180deg, #00000038 0%, #00000000 60%, #ffffff10 100%) : @linear-gradient(180deg, #ffffff2e 0%, #ffffff00 46%, #00000000 54%, #00000038 100%);
+}
+
 /// Spectrum-analyser bars for skin displays.
 export component Spectrum inherits Rectangle {
     in property <bool> active;
@@ -73,6 +83,10 @@ export component IconButton inherits Rectangle {
     border-radius: self.width / 2 * Palette.round;
     background: filled ? (ta.pressed ? root.fill.darker(20%) : root.fill) : Palette.skin ? (ta.pressed ? Palette.surface-3 : Palette.surface-2) : (ta.pressed ? Palette.overlay : transparent);
     animate background { duration: 120ms; }
+    drop-shadow-blur: root.filled && !Palette.skin && !ta.pressed ? 6px : 0px;
+    drop-shadow-offset-y: root.filled && !Palette.skin && !ta.pressed ? 3px : 0px;
+    drop-shadow-color: #00000066;
+    if root.filled && !Palette.skin: Depth { radius: root.border-radius; pressed: ta.pressed; }
     if Palette.skin: Bevel { sunken: ta.pressed; }
     Icon {
         commands: root.icon;
@@ -83,27 +97,6 @@ export component IconButton inherits Rectangle {
     ta := TouchArea {
         clicked => { root.clicked(); }
     }
-}
-
-component Figure inherits Path {
-    in property <float> strength: 0.1;
-    commands: Palette.shape;
-    fill: Palette.accent.with-alpha(root.strength);
-    fill-rule: evenodd;
-    viewbox-width: 100;
-    viewbox-height: 100;
-    height: self.width;
-}
-
-// The current theme's figure scattered behind the whole app.
-export component Decor inherits Rectangle {
-    property <length> u: min(root.width, root.height);
-    clip: true;
-    Figure { x: root.width - self.width * 0.72; y: root.height * 0.06; width: root.u * 0.62; strength: 0.11; }
-    Figure { x: -self.width * 0.3; y: root.height * 0.56; width: root.u * 0.78; strength: 0.08; }
-    Figure { x: root.width * 0.12; y: root.height * 0.3; width: root.u * 0.16; strength: 0.14; }
-    Figure { x: root.width * 0.7; y: root.height * 0.47; width: root.u * 0.2; strength: 0.12; }
-    Figure { x: root.width * 0.52; y: root.height * 0.8; width: root.u * 0.12; strength: 0.14; }
 }
 
 // Glassy highlight of the Frutiger Aero era.
@@ -123,6 +116,10 @@ export component Chip inherits Rectangle {
     border-radius: 18px * Palette.round;
     background: active ? Palette.text : (ta.pressed ? Palette.surface-3 : Palette.surface-2);
     animate background { duration: 160ms; }
+    drop-shadow-blur: Palette.skin || ta.pressed ? 0px : 6px;
+    drop-shadow-offset-y: Palette.skin || ta.pressed ? 0px : 3px;
+    drop-shadow-color: #00000066;
+    if !Palette.skin && !Palette.gloss: Depth { radius: root.border-radius; pressed: ta.pressed; }
     if Palette.gloss: Gloss { radius: root.border-radius; }
     if Palette.skin: Bevel { sunken: ta.pressed || root.active; }
     HorizontalLayout {
@@ -150,6 +147,10 @@ export component PillButton inherits Rectangle {
     border-radius: 20px * Palette.round;
     background: primary ? (ta.pressed ? Palette.accent.darker(20%) : Palette.accent) : (ta.pressed ? Palette.surface-3 : Palette.surface-2);
     animate background { duration: 120ms; }
+    drop-shadow-blur: Palette.skin || ta.pressed ? 0px : 6px;
+    drop-shadow-offset-y: Palette.skin || ta.pressed ? 0px : 3px;
+    drop-shadow-color: #00000066;
+    if !Palette.skin && !Palette.gloss: Depth { radius: root.border-radius; pressed: ta.pressed; }
     if Palette.gloss: Gloss { radius: root.border-radius; }
     if Palette.skin: Bevel { sunken: ta.pressed; }
     HorizontalLayout {
@@ -193,6 +194,9 @@ export component Cover inherits Rectangle {
         width: 100%;
         height: 100%;
         image-fit: cover;
+    }
+    Rectangle {
+        background: @linear-gradient(135deg, #ffffff2a 0%, #ffffff00 38%, #00000000 62%, #00000040 100%);
     }
 }
 

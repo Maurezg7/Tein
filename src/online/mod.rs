@@ -12,6 +12,8 @@ pub enum Source {
     YouTube(String),
     /// Metadata only (Spotify / Apple Music): the audio is matched on YouTube when downloading.
     Match,
+    /// Same as `Match`, found by name in a catalog that gave an artwork URL.
+    Catalog(String),
     /// An Audius track id and its artwork URL.
     Audius {
         id: String,
@@ -28,7 +30,9 @@ impl OnlineTrack {
     pub fn thumb_key(&self) -> Option<&str> {
         match &self.source {
             Source::YouTube(id) => Some(id),
-            Source::Audius { art, .. } | Source::SoundCloud { art, .. } if !art.is_empty() => {
+            Source::Audius { art, .. } | Source::SoundCloud { art, .. } | Source::Catalog(art)
+                if !art.is_empty() =>
+            {
                 Some(art)
             }
             _ => None,
@@ -44,7 +48,9 @@ impl OnlineTrack {
             Source::Audius { art, .. } if !art.is_empty() => {
                 Some((art.clone(), art.replace("480x480", "150x150")))
             }
-            Source::SoundCloud { art, .. } if !art.is_empty() => Some((art.clone(), art.clone())),
+            Source::SoundCloud { art, .. } | Source::Catalog(art) if !art.is_empty() => {
+                Some((art.clone(), art.clone()))
+            }
             _ => None,
         }
     }
@@ -67,7 +73,7 @@ pub struct Resolved {
 }
 
 /// Resolves a link from any supported service, or searches free text in `provider`
-/// (0 YouTube, 1 SoundCloud, 2 Audius).
+/// (0 YouTube, 1 SoundCloud, 2 Audius, 3 Apple Music).
 pub fn resolve_in(input: &str, provider: i32) -> Result<Resolved> {
     let input = input.trim();
     if input.is_empty() {
@@ -105,6 +111,7 @@ pub fn resolve_in(input: &str, provider: i32) -> Result<Resolved> {
     let tracks = match provider {
         1 => soundcloud::search(input)?,
         2 => audius::search(input)?,
+        3 => apple::search(input)?,
         _ => youtube::search(input)?,
     };
     Ok(Resolved {
@@ -123,7 +130,7 @@ pub fn resolve(input: &str) -> Result<Resolved> {
 pub fn video_id_for(track: &OnlineTrack) -> Result<String> {
     match &track.source {
         Source::YouTube(id) => Ok(id.clone()),
-        Source::Match => youtube::find_best(&track.artist, &track.title, track.duration_secs),
+        Source::Match | Source::Catalog(_) => youtube::find_best(&track.artist, &track.title, track.duration_secs),
         _ => Err("Esta fuente no usa YouTube".into()),
     }
 }
@@ -267,6 +274,16 @@ mod tests {
         assert_eq!(r.tracks.len(), 1);
         println!("{} - {}", r.tracks[0].artist, r.tracks[0].title);
         video_id_for(&r.tracks[0]).unwrap();
+    }
+
+    #[test]
+    #[ignore = "network"]
+    fn apple_search_by_name() {
+        let r = resolve_in("daft punk get lucky", 3).unwrap();
+        let t = &r.tracks[0];
+        println!("{} - {} {:?}", t.artist, t.title, t.thumb());
+        assert!(t.artist.contains("Daft Punk") && t.thumb().is_some());
+        video_id_for(t).unwrap();
     }
 
     #[test]
