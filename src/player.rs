@@ -160,6 +160,10 @@ impl Engine {
                 .is_some_and(|t| std::time::Instant::now() >= t)
             {
                 self.sleep_until = None;
+                #[cfg(target_os = "ios")]
+                {
+                    self.resume_interrupted = false;
+                }
                 if self.playing {
                     self.handle(Cmd::Toggle);
                 }
