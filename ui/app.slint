@@ -1,6 +1,6 @@
 import { ListView, Spinner } from "std-widgets.slint";
 import { Palette, Icons } from "theme.slint";
-import { Decor, Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, EqBars } from "widgets.slint";
+import { Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, EqBars } from "widgets.slint";
 
 export struct TrackItem { title: string, subtitle: string, trailing: string, playing: bool, art: image, has-art: bool }
 export struct GroupItem { name: string, info: string, art: image, has-art: bool }
@@ -345,7 +345,7 @@ component LibraryPage inherits VerticalLayout {
         vertical-stretch: 1;
         icon: Icons.library;
         title: State.library-status != "" ? "" : "Tu música aparece acá";
-        text: State.library-status != "" ? State.library-status : "Buscá y descargá música en Buscar o copiá archivos a la carpeta Música.";
+        text: State.library-status != "" ? State.library-status : "Buscá y descargá música en Descargar o copiá archivos a la carpeta Música.";
     }
     if root.showing-tracks && State.tracks.length > 0: ListView {
         vertical-stretch: 1;
@@ -395,7 +395,7 @@ component SearchPage inherits VerticalLayout {
     in property <bool> wide;
     property <length> pad: wide ? 24px : 16px;
     PageTitle {
-        title: "Buscar";
+        title: "Descargar";
         pad: root.pad;
     }
     HorizontalLayout {
@@ -419,20 +419,26 @@ component SearchPage inherits VerticalLayout {
             clicked => { State.online-search(State.online-query); }
         }
     }
-    HorizontalLayout {
-        padding-top: 10px;
-        padding-left: root.pad;
-        padding-right: root.pad;
-        spacing: 8px;
-        alignment: start;
-        for name[i] in ["YouTube", "SoundCloud", "Audius"]: Chip {
-            text: name;
-            active: State.online-source == i;
-            accessible-role: button;
-            accessible-label: "Buscar en " + name;
-            clicked => {
-                State.online-source = i;
-                if State.online-query != "" { State.online-search(State.online-query); }
+    Flickable {
+        height: 56px;
+        viewport-width: max(self.width, sources.preferred-width);
+        sources := HorizontalLayout {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            padding-left: root.pad;
+            padding-right: root.pad;
+            spacing: 8px;
+            alignment: start;
+            for name[i] in ["YouTube", "Apple Music", "SoundCloud", "Audius"]: Chip {
+                property <int> provider: i == 0 ? 0 : i == 1 ? 3 : i - 1;
+                text: name;
+                active: State.online-source == self.provider;
+                accessible-role: button;
+                accessible-label: "Buscar en " + name;
+                clicked => {
+                    State.online-source = self.provider;
+                    if State.online-query != "" { State.online-search(State.online-query); }
+                }
             }
         }
     }
@@ -467,7 +473,7 @@ component SearchPage inherits VerticalLayout {
         vertical-stretch: 1;
         icon: Icons.search;
         title: "Encontrá cualquier canción";
-        text: "Buscá en YouTube, SoundCloud o Audius, o pegá un link de una canción, álbum o playlist.";
+        text: "Buscá por nombre en YouTube, Apple Music, SoundCloud o Audius, o pegá un link de una canción, álbum o playlist.";
         HorizontalLayout {
             alignment: center;
             spacing: 8px;
@@ -567,7 +573,7 @@ component DownloadsPage inherits VerticalLayout {
     in property <bool> wide;
     property <length> pad: wide ? 24px : 16px;
     PageTitle {
-        title: "Descargas";
+        title: "Historial";
         pad: root.pad;
         if State.downloads.length > 0: PillButton {
             text: "Limpiar";
@@ -581,8 +587,8 @@ component DownloadsPage inherits VerticalLayout {
     if State.downloads.length == 0: EmptyState {
         vertical-stretch: 1;
         icon: Icons.download;
-        title: "Sin descargas";
-        text: "Se guardan en " + State.download-dir + " y se agregan solas a tu biblioteca.";
+        title: "Historial vacío";
+        text: "Acá aparece lo que bajes desde Descargar. Se guarda en " + State.download-dir + ".";
     }
     if State.downloads.length > 0: ListView {
         vertical-stretch: 1;
@@ -1100,7 +1106,6 @@ component FullPlayer inherits Rectangle {
     property <bool> landscape: self.width > self.height * 1.1;
     background: Palette.skin ? Palette.backdrop : @linear-gradient(180deg, Palette.tint(State.now-tint) 0%, Palette.tint-deep(State.now-tint) 55%, Palette.bg 100%);
     TouchArea { }
-    if Palette.skin: Decor { }
     VerticalLayout {
         padding-top: root.top-inset + 8px;
         padding-bottom: root.bottom-inset + 16px;
@@ -1431,8 +1436,8 @@ export component AppWindow inherits Window {
     property <bool> mini: State.has-current && !root.side-panel;
     property <[{icon: string, label: string}]> tabs: [
         { icon: Icons.library, label: "Biblioteca" },
-        { icon: Icons.search, label: "Buscar" },
-        { icon: Icons.download, label: "Descargas" },
+        { icon: Icons.download, label: "Descargar" },
+        { icon: Icons.history, label: "Historial" },
         { icon: Icons.queue, label: "Cola" },
         { icon: Icons.settings, label: "Ajustes" },
     ];
@@ -1443,7 +1448,6 @@ export component AppWindow inherits Window {
     preferred-height: State.desktop ? 700px : 820px;
     default-font-size: 14px;
 
-    Decor { }
     HorizontalLayout {
         x: 0;
         width: parent.width;

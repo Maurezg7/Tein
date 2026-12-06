@@ -103,7 +103,6 @@ fn long_input_preserves_text_and_keeps_actions_in_bounds() {
         palette.set_theme(skin);
         assert!(palette.get_skin());
         assert_eq!(palette.get_name(), name);
-        assert!(!palette.get_shape().is_empty());
         for width in [320, 800] {
             window.set_size(PhysicalSize::new(width, 720));
             ui.set_current_tab(1);

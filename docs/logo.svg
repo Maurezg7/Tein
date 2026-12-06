@@ -1,18 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a78bfa"/><stop offset="0.55" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/>
-    </linearGradient>
-    <linearGradient id="w" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="90">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ede9fe"/>
-    </linearGradient>
-  </defs>
-  <rect width="108" height="108" rx="26" fill="url(#g)"/>
-  <path d="M26,28a4.5,4.5 0 0 1 4.5,4.5v5a4.5,4.5 0 0 1 -9,0v-5a4.5,4.5 0 0 1 4.5,-4.5z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M38,22a4.5,4.5 0 0 1 4.5,4.5v14a4.5,4.5 0 0 1 -9,0v-14a4.5,4.5 0 0 1 4.5,-4.5z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M72,22a4.5,4.5 0 0 1 4.5,4.5v14a4.5,4.5 0 0 1 -9,0v-14a4.5,4.5 0 0 1 4.5,-4.5z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M84,28a4.5,4.5 0 0 1 4.5,4.5v5a4.5,4.5 0 0 1 -9,0v-5a4.5,4.5 0 0 1 4.5,-4.5z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M25.5,31h59a4,4 0 0 1 0,8h-59a4,4 0 0 1 0,-8z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M59,13L39,61L51,61L46,84L56,84L71,51L59,51L69,13z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M32,81a12,10.5 0 1 0 24,0a12,10.5 0 1 0 -24,0z" fill="url(#w)" stroke="url(#w)" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect width="108" height="108" rx="26" fill="#7c3aed"/>
+  <path d="M61.5,15L41.5,63L53.5,63L48.5,86L58.5,86L73.5,53L61.5,53L71.5,15zM34.5,83a12,10.5 0 1 0 24,0a12,10.5 0 1 0 -24,0z" fill="#ffffff"/>
 </svg>

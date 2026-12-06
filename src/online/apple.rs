@@ -48,6 +48,22 @@ pub fn resolve(url: &str) -> Result<Resolved> {
     })
 }
 
+/// Looks a song up by name in the free iTunes Search API (no key or account).
+pub fn search(query: &str) -> Result<Vec<OnlineTrack>> {
+    let data = net::get_json(
+        &format!(
+            "https://itunes.apple.com/search?media=music&entity=song&limit=30&term={}",
+            net::url_encode(query)
+        ),
+        net::BROWSER_UA,
+    )?;
+    let tracks = tracks_from(&data);
+    if tracks.is_empty() {
+        return Err("Apple Music no encontró canciones con ese nombre".into());
+    }
+    Ok(tracks)
+}
+
 fn playlist(url: &str, country: &str) -> Result<Resolved> {
     let html = net::get_text(url, net::BROWSER_UA)?;
     let marker = "<script type=\"application/ld+json\"";
@@ -109,7 +125,10 @@ fn tracks_from(data: &Value) -> Vec<OnlineTrack> {
             title: r["trackName"].as_str().unwrap_or("").to_string(),
             artist: r["artistName"].as_str().unwrap_or("").to_string(),
             duration_secs: (r["trackTimeMillis"].as_u64().unwrap_or(0) / 1000) as u32,
-            source: Source::Match,
+            source: r["artworkUrl100"]
+                .as_str()
+                .filter(|u| u.starts_with("https://"))
+                .map_or(Source::Match, |u| Source::Catalog(u.to_string())),
             origin: "Apple Music",
         })
         .collect()

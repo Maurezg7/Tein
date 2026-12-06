@@ -40,7 +40,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
   <img src="docs/screenshots/temas.png" width="98%" alt="Diseños Amp Neón, Amp Lava, Frutiger Aero, Frutiger Aurora y Frutiger Metro">
   <br>
   <img src="docs/screenshots/temas-amp.png" width="98%" alt="Diseños Amp Circuito, Amp 8-bit, Amp Terminal, Amp Infierno y Amp Refresco">
-  <img src="docs/screenshots/temas-heroes.png" width="98%" alt="Diseños Héroe Arácnido, Caballero Nocturno, Hombre de Acero y Armadura de Hierro con sus figuras de fondo">
+  <img src="docs/screenshots/temas-heroes.png" width="98%" alt="Diseños Héroe Arácnido, Caballero Nocturno, Hombre de Acero y Armadura de Hierro">
   <img src="docs/screenshots/skins-1.4.png" width="98%" alt="Biblioteca con las skins Binario, Infierno Marciano, Mundo de Bloques y Gruta de Cristal">
   <br><sub>En tablets: barra lateral y reproductor siempre visible al lado de tu música.</sub>
 </div>
@@ -61,7 +61,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 - Controles de auriculares y pausa al desconectarlos
 - Si otra app reproduce audio o video, Tein se pausa, espera y retoma sola desde el mismo segundo cuando la otra termina
 - **Ecualizador** de 5 bandas con presets (Graves, Agudos, Rock, Pop, Voz, Electrónica) y ajuste manual
-- **69 diseños en Ajustes**. De ellos, **40 son skins completas** al estilo Winamp: cambian los paneles, botones, biseles y barras de navegación, además del fondo. El mini reproductor tiene display LCD y espectro animado. Comparten la navegación de Tein: no importan archivos `.wsz`.
+- **69 diseños en Ajustes**. De ellos, **40 son skins completas** al estilo Winamp: cambian los paneles, botones, biseles y barras de navegación, además del color de fondo. Los fondos son lisos, sin figuras; en los demás diseños los botones y portadas tienen relieve y sombra. El mini reproductor tiene display LCD y espectro animado. Comparten la navegación de Tein: no importan archivos `.wsz`.
   - Colores: Violeta, Océano, Esmeralda, Atardecer, Rosa y Negro puro
   - Estilo Winamp: Winamp Clásico, Winamp Bento, Amp Matrix, Amp Neón, Amp Lava y Amp Hielo (bordes rectos y colores fosforescentes)
   - Inspirados en skins del [Winamp Skin Museum](https://skins.webamp.org/): Amp Circuito, Amp Búnker, Amp 8-bit, Amp Terminal, Amp Infierno, Amp Glow, Amp Denim, Amp Biomecánico, Amp Refresco, Amp Aventura y Amp Acero
@@ -71,7 +71,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
   - Código y terror: Binario, Horror Cósmico, Abismo Antiguo e Infierno Marciano
   - Juegos, consolas y animación: Fontanero 8-bit, Laberinto Arcade, Robot Azul, Erizo Veloz, Anillo Espacial, Subsuelo Pixel, Vice Neón, Familia Amarilla, Consola Azul 2000, Consola Verde, Cartucho 64, Marsupial Tropical y Supervivencia Gótica
   - Series animadas: Reino Flotante (islas de aventura), Casete del Parque y Barrio de Papel (collage)
-  - Mundos de juego: Mundo de Bloques (tierra y pasto, inspirado en Minecraft) y Gruta de Cristal (cavernas y gemas, inspirado en Terraria). Las figuras son originales; no se usan personajes ni logos de las franquicias.
+  - Mundos de juego: Mundo de Bloques (tierra y pasto, inspirado en Minecraft) y Gruta de Cristal (cavernas y gemas, inspirado en Terraria). No se usan personajes ni logos de las franquicias.
 
 </td>
 <td width="50%" valign="top">
@@ -92,8 +92,9 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 <td width="50%" valign="top">
 
 ### Descargas
-- Buscá en YouTube y bajá con un toque
-- En **Buscar**, elegí **SoundCloud** o **Audius** para buscar por nombre, o pegá un enlace público. SoundCloud solo descarga MP3 que el autor distribuye en su feed RSS; para pistas de solo escucha, usá el botón de enlace para abrir SoundCloud. Las listas muestran las pistas visibles en su página pública.
+- En **Descargar**, buscá por nombre en YouTube y bajá con un toque. **Historial** lista lo que ya bajaste.
+- Elegí **Apple Music** para buscar la canción por nombre en el catálogo gratuito de iTunes (título, artista y portada); el audio se baja de la coincidencia en YouTube. Spotify no ofrece búsqueda por nombre sin cuenta de desarrollador: pegá el enlace.
+- Elegí **SoundCloud** o **Audius** para buscar por nombre, o pegá un enlace público. SoundCloud solo descarga MP3 que el autor distribuye en su feed RSS; para pistas de solo escucha, usá el botón de enlace para abrir SoundCloud. Las listas muestran las pistas visibles en su página pública.
 - Audius muestra pistas con descarga pública habilitada, sin acceso restringido. Se guarda el formato original si es compatible. No se convierten streams en archivos descargables.
 - Pegá links de videos o playlists de YouTube. Aunque el enlace sea largo, el botón **Buscar** queda visible y se envía el texto completo.
 - Links de Spotify y Apple Music: canción, álbum o playlist
@@ -110,7 +111,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- **Peso de descarga:** el APK firmado de **1.4.0 pesa 21,23 MB** (21.231.048 bytes; 20,25 MiB), frente a 41,17 MB en 1.3.0: **48,4 % menos**. Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.5.0 pesa 21,29 MB** (21.292.407 bytes; 20,31 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 
