@@ -1,5 +1,5 @@
 pkgname=tein
-pkgver=1.4.0
+pkgver=@VERSION@
 pkgrel=1
 pkgdesc='Reproductor de música en Rust con biblioteca, descargas y skins'
 arch=('x86_64')

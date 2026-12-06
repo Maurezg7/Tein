@@ -160,9 +160,7 @@ impl<S: Source> Source for Equalizer<S> {
         self.input.total_duration()
     }
     fn try_seek(&mut self, pos: Duration) -> Result<(), SeekError> {
-        for channel in &mut self.state {
-            *channel = [[0.0; 2]; BANDS];
-        }
+        self.state.fill([[0.0; 2]; BANDS]);
         self.input.try_seek(pos)
     }
 }

@@ -9,7 +9,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 <br>
 
-<a href="https://github.com/Maurezg7/Tein/raw/main/release/Tein.apk">
+<a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">
   <img src="https://img.shields.io/badge/Descargar%20APK-Android-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" height="48">
 </a>
 <a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.4.0">Descargar para PC</a>
@@ -156,7 +156,7 @@ Los paquetes de Linux necesitan una sesión gráfica y una salida de audio ALSA 
 
 ## Instalación en Android
 
-1. Descargá **[Tein.apk](https://github.com/Maurezg7/Tein/raw/main/release/Tein.apk)** desde el celular.
+1. Descargá **[Tein.apk](https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk)** desde el celular.
 2. Abrilo y aceptá *Instalar apps desconocidas* si Android lo pide.
 3. Dale permiso de música y notificaciones al abrir Tein.
 

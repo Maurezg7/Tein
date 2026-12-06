@@ -1,9 +1,13 @@
 [package]
 name = "tein"
-version = "0.1.0"
+version = "1.5.0"
 edition = "2024"
 description = "Reproductor de música para Android, Windows y Linux hecho en Rust"
 license = "MIT"
+
+# Android build number: raise it with every release.
+[package.metadata.android]
+version_code = 9
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -49,3 +53,9 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[lints.clippy]
+# Let-chains change borrow scopes here; nested ifs stay.
+collapsible_if = "allow"
+collapsible_match = "allow"
+needless_range_loop = "allow"

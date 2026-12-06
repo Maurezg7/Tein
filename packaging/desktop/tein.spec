@@ -1,5 +1,5 @@
 Name: tein
-Version: 1.4.0
+Version: %{tein_version}
 Release: 1
 Summary: Reproductor de música en Rust con biblioteca, descargas y skins
 License: MIT AND OFL-1.1

@@ -14,6 +14,8 @@ ABIS=("${@:-arm64-v8a armeabi-v7a}")
 read -r -a ABIS <<< "${ABIS[*]}"
 
 APP=android/app/src/main
+VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+VERSION_CODE=$(sed -n 's/^version_code = //p' Cargo.toml)
 OUT=target/apk
 KEYSTORE="${TEIN_KEYSTORE:-android/tein-release.jks}"
 KEY_ALIAS="${TEIN_KEY_ALIAS:-tein}"
@@ -66,7 +68,7 @@ sed 's|<manifest |<manifest package="com.tein.app" |' "$APP/AndroidManifest.xml"
 "$BT/aapt2" compile --dir "$APP/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$PLATFORM_JAR" --manifest "$OUT/AndroidManifest.xml" \
     --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 34 \
-    --version-code 9 --version-name 1.5.0 "$OUT/res.zip"
+    --version-code "$VERSION_CODE" --version-name "$VERSION" "$OUT/res.zip"
 
 echo "==> Java"
 javac -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$PLATFORM_JAR:$BT/core-lambda-stubs.jar" \

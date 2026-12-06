@@ -421,7 +421,7 @@ component SearchPage inherits VerticalLayout {
     }
     Flickable {
         height: 56px;
-        viewport-width: max(self.width, sources.preferred-width);
+        content-width: max(self.width, sources.preferred-width);
         sources := HorizontalLayout {
             padding-top: 10px;
             padding-bottom: 10px;
