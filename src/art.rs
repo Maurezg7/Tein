@@ -67,6 +67,15 @@ pub fn from_bytes(data: &[u8]) -> Option<Thumb> {
     ))
 }
 
+/// Tiny blurred copy of a cover; stretched behind the player it reads as a soft backdrop.
+pub fn backdrop(path: &str) -> Option<slint::Image> {
+    let img = decode(&std::fs::read(path).ok()?)?;
+    let small = img.resize_to_fill(40, 40, FilterType::Triangle).to_rgba8();
+    Some(slint::Image::from_rgba8(buffer(image::imageops::blur(
+        &small, 2.5,
+    ))))
+}
+
 pub fn forget(key: &str) {
     let _ = std::fs::remove_file(file(key, "jpg"));
 }

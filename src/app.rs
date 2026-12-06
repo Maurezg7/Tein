@@ -410,6 +410,25 @@ fn bind(ui: &AppWindow) {
     st.on_set_volume(|v| send(Cmd::Volume(v)));
     st.on_toggle_shuffle(|| send(Cmd::Shuffle));
     st.on_cycle_repeat(|| send(Cmd::Repeat));
+    st.on_cycle_sleep(|| {
+        with(|ui, core| {
+            let st = ui.global::<State>();
+            let next = match st.get_sleep_minutes() {
+                0 => 15,
+                15 => 30,
+                30 => 60,
+                _ => 0,
+            };
+            st.set_sleep_minutes(next);
+            send(Cmd::Sleep(next as u32));
+            let text = if next == 0 {
+                "Temporizador apagado".to_string()
+            } else {
+                format!("La música se pausa en {next} minutos")
+            };
+            toast(ui, core, text);
+        })
+    });
     st.on_queue_jump(|i| send(Cmd::Jump(i as usize)));
     st.on_queue_menu(|i| {
         with(|ui, core| {
@@ -1302,6 +1321,7 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                 apply_download_dir(ui, core, path.into());
             }
         }
+        Event::SleepDone => st.set_sleep_minutes(0),
         Event::ImagePicked => {
             let path = crate::platform::take_picked(true);
             match core.cover_target.take() {
@@ -1325,6 +1345,12 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                     .cover
                     .as_ref()
                     .and_then(|p| slint::Image::load_from_path(std::path::Path::new(p)).ok());
+                st.set_now_backdrop(
+                    snap.cover
+                        .as_deref()
+                        .and_then(art::backdrop)
+                        .unwrap_or_default(),
+                );
                 st.set_has_cover(image.is_some());
                 st.set_now_cover(image.unwrap_or_default());
             }

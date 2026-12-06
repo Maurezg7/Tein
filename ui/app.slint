@@ -1,6 +1,6 @@
 import { ListView, Spinner } from "std-widgets.slint";
 import { Palette, Icons } from "theme.slint";
-import { Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, EqBars } from "widgets.slint";
+import { Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, SearchField, EqBars } from "widgets.slint";
 
 export struct TrackItem { title: string, subtitle: string, trailing: string, playing: bool, art: image, has-art: bool }
 export struct GroupItem { name: string, info: string, art: image, has-art: bool }
@@ -49,6 +49,9 @@ export global State {
     in property <string> now-album;
     in property <image> now-cover;
     in property <bool> has-cover;
+    in property <image> now-backdrop;
+    in property <int> sleep-minutes;
+    callback cycle-sleep();
     in property <color> now-tint: Palette.accent.darker(110%);
     in property <bool> playing;
     in property <float> position;
@@ -101,6 +104,15 @@ export global State {
     in property <string> toast;
 }
 
+/// Fades a page in when its tab is opened.
+component FadeIn inherits Rectangle {
+    property <bool> shown;
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: 160ms; easing: ease-out; }
+    init => { self.shown = true; }
+    @children
+}
+
 component PageTitle inherits HorizontalLayout {
     in property <string> title;
     in property <bool> logo;
@@ -118,7 +130,8 @@ component PageTitle inherits HorizontalLayout {
     Text {
         text: root.title;
         color: Palette.text;
-        font-size: 28px;
+        font-family: Palette.skin ? Palette.lcd-font : "";
+        font-size: Palette.skin ? 38px : 28px;
         font-weight: 800;
         vertical-alignment: center;
         overflow: elide;
@@ -194,6 +207,24 @@ component LibraryPage inherits VerticalLayout {
         title: "Biblioteca";
         logo: !root.wide;
         pad: root.pad;
+        if State.lib-view == 0 && State.tracks.length > 0: IconButton {
+            icon: Icons.shuffle;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Aleatorio";
+            clicked => { State.play-all(true); }
+        }
+        if State.lib-view == 0 && State.tracks.length > 0: IconButton {
+            icon: Icons.play;
+            filled: true;
+            tint: Palette.on-accent;
+            width: 40px;
+            height: 40px;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Reproducir todo";
+            clicked => { State.play-all(false); }
+        }
         IconButton {
             icon: Icons.refresh;
             tint: Palette.muted;
@@ -204,7 +235,7 @@ component LibraryPage inherits VerticalLayout {
     if !root.in-group: HorizontalLayout {
         padding-left: root.pad;
         padding-right: root.pad;
-        InputField {
+        SearchField {
             placeholder-text: "Canciones, artistas o álbumes";
             text <=> State.lib-query;
             edited(text) => { State.lib-filter(text); }
@@ -306,30 +337,6 @@ component LibraryPage inherits VerticalLayout {
             }
         }
     }
-    if !root.in-group && State.lib-view == 0 && State.tracks.length > 0: HorizontalLayout {
-        padding-left: root.pad;
-        padding-bottom: 8px;
-        spacing: 8px;
-        alignment: start;
-        PillButton {
-            text: "Reproducir";
-            icon: Icons.play;
-            clicked => { State.play-all(false); }
-        }
-        PillButton {
-            text: "Aleatorio";
-            icon: Icons.shuffle;
-            primary: false;
-            clicked => { State.play-all(true); }
-        }
-        if root.width >= 400px: Text {
-            text: State.library-status;
-            color: Palette.muted;
-            font-size: 12px;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
     if State.lib-view == 3 && !root.in-group: HorizontalLayout {
         padding-left: root.pad;
         padding-bottom: 12px;
@@ -402,7 +409,7 @@ component SearchPage inherits VerticalLayout {
         padding-left: root.pad;
         padding-right: root.pad;
         spacing: 8px;
-        InputField {
+        SearchField {
             placeholder-text: "Canción, artista o link";
             text <=> State.online-query;
             accepted(text) => { State.online-search(text); }
@@ -469,7 +476,39 @@ component SearchPage inherits VerticalLayout {
             clicked => { State.online-download-all(); }
         }
     }
-    if State.online.length == 0: EmptyState {
+    if State.online.length == 0 && State.online-busy: VerticalLayout {
+        vertical-stretch: 1;
+        alignment: start;
+        for n in 6: Rectangle {
+            height: 68px;
+            opacity: 0.35 + 0.25 * sin(animation-tick() / 1.4s * 360deg - n * 40deg);
+            Rectangle {
+                x: root.pad;
+                y: 8px;
+                width: 52px;
+                height: 52px;
+                border-radius: 6px * Palette.round;
+                background: Palette.surface-3;
+            }
+            Rectangle {
+                x: root.pad + 64px;
+                y: 18px;
+                width: (parent.width - 2 * root.pad - 64px) * (0.75 - mod(n, 3) * 0.12);
+                height: 13px;
+                border-radius: 6px * Palette.round;
+                background: Palette.surface-3;
+            }
+            Rectangle {
+                x: root.pad + 64px;
+                y: 40px;
+                width: (parent.width - 2 * root.pad - 64px) * 0.4;
+                height: 10px;
+                border-radius: 5px * Palette.round;
+                background: Palette.surface-2;
+            }
+        }
+    }
+    if State.online.length == 0 && !State.online-busy: EmptyState {
         vertical-stretch: 1;
         icon: Icons.search;
         title: "Encontrá cualquier canción";
@@ -779,43 +818,73 @@ component SettingsPage inherits VerticalLayout {
                 font-size: 16px;
                 font-weight: 700;
             }
-            for theme[i] in Palette.themes: Rectangle {
-                height: 56px;
-                border-radius: 12px * Palette.round;
-                background: tta.pressed ? Palette.surface-2 : Palette.surface;
-                border-width: Palette.theme == i ? 2px : 0px;
-                border-color: Palette.accent;
-                accessible-role: button;
-                accessible-label: "Tema " + theme.name;
-                accessible-action-default => { State.set-theme(i); }
-                tta := TouchArea {
-                    clicked => { State.set-theme(i); }
-                }
-                HorizontalLayout {
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    spacing: 12px;
+            Rectangle {
+                property <length> gap: 10px;
+                property <int> cols: max(2, floor((self.width + gap) / 170px));
+                property <length> cw: (self.width - (cols - 1) * gap) / cols;
+                property <length> ch: 92px;
+                height: ceil(Palette.themes.length / cols) * (ch + gap);
+                for theme[i] in Palette.themes: Rectangle {
+                    x: mod(i, parent.cols) * (parent.cw + parent.gap);
+                    y: floor(i / parent.cols) * (parent.ch + parent.gap);
+                    width: parent.cw;
+                    height: parent.ch;
+                    border-radius: 12px * Palette.round;
+                    clip: true;
+                    background: @linear-gradient(160deg, theme.bg 0%, theme.bg-2 100%);
+                    border-width: Palette.theme == i ? 3px : 1px;
+                    border-color: Palette.theme == i ? Palette.accent : Palette.stroke;
+                    accessible-role: button;
+                    accessible-label: "Tema " + theme.name;
+                    accessible-action-default => { State.set-theme(i); }
+                    // Miniature of the app in this theme.
                     Rectangle {
-                        width: 28px;
-                        height: 28px;
-                        y: (parent.height - self.height) / 2;
-                        border-radius: 14px * Palette.round;
-                        background: @linear-gradient(135deg, theme.accent 0%, theme.accent 50%, theme.bg-2 50%, theme.bg 100%);
-                        border-width: 3px;
-                        border-color: theme.surface-3;
+                        x: 10px;
+                        y: 10px;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: (theme.skin ? 0px : 6px * theme.round);
+                        background: theme.accent;
                     }
-                    Text {
-                        horizontal-stretch: 1;
-                        text: theme.name;
-                        color: Palette.text;
-                        font-size: 15px;
-                        font-weight: Palette.theme == i ? 700 : 500;
-                        vertical-alignment: center;
+                    Rectangle {
+                        x: 48px;
+                        y: 13px;
+                        width: parent.width - 64px;
+                        height: 8px;
+                        border-radius: theme.skin ? 0px : 4px;
+                        background: theme.text;
                     }
-                    if Palette.theme == i: Icon {
-                        commands: Icons.check;
-                        tint: Palette.accent;
-                        y: (parent.height - self.height) / 2;
+                    Rectangle {
+                        x: 48px;
+                        y: 28px;
+                        width: (parent.width - 64px) * 0.6;
+                        height: 6px;
+                        border-radius: theme.skin ? 0px : 3px;
+                        background: theme.muted;
+                    }
+                    Rectangle {
+                        y: parent.height - self.height;
+                        height: 38px;
+                        background: theme.surface;
+                        Text {
+                            x: 10px;
+                            width: parent.width - (Palette.theme == i ? 40px : 20px);
+                            text: theme.name;
+                            color: theme.text;
+                            font-size: 13px;
+                            font-weight: Palette.theme == i ? 700 : 500;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if Palette.theme == i: Icon {
+                            x: parent.width - 30px;
+                            commands: Icons.check;
+                            tint: theme.accent;
+                            size: 20px;
+                        }
+                    }
+                    TouchArea {
+                        clicked => { State.set-theme(i); }
                     }
                 }
             }
@@ -869,8 +938,19 @@ component MiniPlayer inherits Rectangle {
         background: Palette.skin ? Palette.lcd : Palette.tint(State.now-tint);
         animate background { duration: 500ms; }
         if Palette.skin: Bevel { sunken: true; }
+        // Tap opens the player; a sideways drag changes track.
         TouchArea {
-            clicked => { root.open(); }
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.up && ev.button == PointerEventButton.left {
+                    if self.mouse-x - self.pressed-x < -48px {
+                        State.next();
+                    } else if self.mouse-x - self.pressed-x > 48px {
+                        State.prev();
+                    } else if self.has-hover {
+                        root.open();
+                    }
+                }
+            }
         }
         HorizontalLayout {
             padding-left: 8px;
@@ -939,10 +1019,10 @@ component MiniPlayer inherits Rectangle {
         }
         Rectangle {
             x: 10px;
-            y: parent.height - 3px;
+            y: parent.height - 4px;
             width: parent.width - 20px;
-            height: 2px;
-            border-radius: 1px * Palette.round;
+            height: 3px;
+            border-radius: 1.5px * Palette.round;
             background: Palette.overlay;
             Rectangle {
                 x: 0;
@@ -955,6 +1035,8 @@ component MiniPlayer inherits Rectangle {
 
 component PlayerControls inherits VerticalLayout {
     in property <bool> compact;
+    in property <bool> shortcuts;
+    callback go(int);
     alignment: center;
     spacing: compact ? 4px : 12px;
     if Palette.skin: Rectangle {
@@ -1028,15 +1110,17 @@ component PlayerControls inherits VerticalLayout {
         alignment: space-between;
         IconButton {
             icon: Icons.shuffle;
-            tint: State.shuffle ? Palette.accent.brighter(60%) : Palette.muted;
+            filled: State.shuffle;
+            fill: Palette.accent-soft;
+            tint: State.shuffle ? Palette.text : Palette.muted;
             y: (parent.height - self.height) / 2;
             clicked => { State.toggle-shuffle(); }
         }
         IconButton {
             icon: Icons.prev;
-            icon-size: root.compact ? 30px : 38px;
-            width: 56px;
-            height: 56px;
+            icon-size: root.compact ? 30px : 44px;
+            width: root.compact ? 56px : 64px;
+            height: self.width;
             y: (parent.height - self.height) / 2;
             clicked => { State.prev(); }
         }
@@ -1052,20 +1136,58 @@ component PlayerControls inherits VerticalLayout {
         }
         IconButton {
             icon: Icons.next;
-            icon-size: root.compact ? 30px : 38px;
-            width: 56px;
-            height: 56px;
+            icon-size: root.compact ? 30px : 44px;
+            width: root.compact ? 56px : 64px;
+            height: self.width;
             y: (parent.height - self.height) / 2;
             clicked => { State.next(); }
         }
         IconButton {
             icon: State.repeat-mode == 2 ? Icons.repeat-one : Icons.repeat;
-            tint: State.repeat-mode > 0 ? Palette.accent.brighter(60%) : Palette.muted;
+            filled: State.repeat-mode > 0;
+            fill: Palette.accent-soft;
+            tint: State.repeat-mode > 0 ? Palette.text : Palette.muted;
             y: (parent.height - self.height) / 2;
             clicked => { State.cycle-repeat(); }
         }
     }
-    HorizontalLayout {
+    if root.shortcuts: HorizontalLayout {
+        alignment: space-around;
+        padding-top: 6px;
+        IconButton {
+            icon: Icons.queue;
+            tint: Palette.muted;
+            accessible-role: button;
+            accessible-label: "Cola";
+            clicked => { root.go(3); }
+        }
+        IconButton {
+            icon: Icons.equalizer;
+            tint: Palette.muted;
+            accessible-role: button;
+            accessible-label: "Ecualizador";
+            clicked => { root.go(4); }
+        }
+        HorizontalLayout {
+            spacing: 2px;
+            IconButton {
+                icon: Icons.timer;
+                filled: State.sleep-minutes > 0;
+                fill: Palette.accent-soft;
+                tint: State.sleep-minutes > 0 ? Palette.text : Palette.muted;
+                accessible-role: button;
+                accessible-label: "Temporizador de apagado";
+                clicked => { State.cycle-sleep(); }
+            }
+            if State.sleep-minutes > 0: Text {
+                text: State.sleep-minutes + " min";
+                color: Palette.text;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if !root.shortcuts: HorizontalLayout {
         spacing: 10px;
         Icon {
             commands: Icons.volume;
@@ -1099,16 +1221,26 @@ component BigCover inherits Rectangle {
 
 component FullPlayer inherits Rectangle {
     callback close();
+    callback go(int);
     in property <length> top-inset;
     in property <length> bottom-inset;
     in property <length> left-inset;
     in property <length> right-inset;
     property <bool> landscape: self.width > self.height * 1.1;
     background: Palette.skin ? Palette.backdrop : @linear-gradient(180deg, Palette.tint(State.now-tint) 0%, Palette.tint-deep(State.now-tint) 55%, Palette.bg 100%);
+    if !Palette.skin && State.has-cover: Image {
+        width: 100%;
+        height: 100%;
+        source: State.now-backdrop;
+        image-fit: cover;
+    }
+    if !Palette.skin && State.has-cover: Rectangle {
+        background: @linear-gradient(180deg, Palette.bg.with-alpha(0.4) 0%, Palette.bg.with-alpha(0.55) 55%, Palette.bg.with-alpha(0.92) 100%);
+    }
     TouchArea { }
     VerticalLayout {
         padding-top: root.top-inset + 8px;
-        padding-bottom: root.bottom-inset + 16px;
+        padding-bottom: root.bottom-inset + 28px;
         padding-left: root.left-inset + 20px;
         padding-right: root.right-inset + 20px;
         spacing: 12px;
@@ -1154,6 +1286,8 @@ component FullPlayer inherits Rectangle {
                 PlayerControls {
                     horizontal-stretch: 1;
                     max-width: 600px;
+                    shortcuts: !State.desktop;
+                    go(tab) => { root.go(tab); }
                 }
             }
         }
@@ -1486,11 +1620,11 @@ export component AppWindow inherits Window {
             Rectangle {
                 vertical-stretch: 1;
                 if Palette.skin: Bevel { sunken: true; }
-                if root.current-tab == 0: LibraryPage { wide: root.wide; }
-                if root.current-tab == 1: SearchPage { wide: root.wide; }
-                if root.current-tab == 2: DownloadsPage { wide: root.wide; }
-                if root.current-tab == 3: QueuePage { wide: root.wide; }
-                if root.current-tab == 4: SettingsPage { wide: root.wide; }
+                if root.current-tab == 0: FadeIn { LibraryPage { wide: root.wide; } }
+                if root.current-tab == 1: FadeIn { SearchPage { wide: root.wide; } }
+                if root.current-tab == 2: FadeIn { DownloadsPage { wide: root.wide; } }
+                if root.current-tab == 3: FadeIn { QueuePage { wide: root.wide; } }
+                if root.current-tab == 4: FadeIn { SettingsPage { wide: root.wide; } }
             }
             if root.mini: MiniPlayer {
                 show-next: root.wide;
@@ -1536,6 +1670,10 @@ export component AppWindow inherits Window {
         left-inset: root.left-inset;
         right-inset: root.right-inset;
         close => { root.player-open = false; }
+        go(tab) => {
+            root.current-tab = tab;
+            root.player-open = false;
+        }
         animate y { duration: 320ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
     }
 
