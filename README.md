@@ -114,7 +114,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- **Peso de descarga:** el APK firmado de **1.5.0 pesa 21,29 MB** (21.292.407 bytes; 20,31 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.6.0 pesa 21,37 MB** (21.366.135 bytes; 20,38 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 
