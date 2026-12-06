@@ -4,7 +4,10 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
 pub enum Cmd {
-    Play { queue: Vec<Track>, index: usize },
+    Play {
+        queue: Vec<Track>,
+        index: usize,
+    },
     Toggle,
     Next,
     Prev,
@@ -128,7 +131,10 @@ impl Engine {
                     _ => {}
                 }
             }
-            if self.sleep_until.is_some_and(|t| std::time::Instant::now() >= t) {
+            if self
+                .sleep_until
+                .is_some_and(|t| std::time::Instant::now() >= t)
+            {
                 self.sleep_until = None;
                 if self.playing {
                     self.handle(Cmd::Toggle);
@@ -221,9 +227,8 @@ impl Engine {
             }
             Cmd::Seek(secs) => self.seek(secs),
             Cmd::Sleep(minutes) => {
-                self.sleep_until = (minutes > 0).then(|| {
-                    std::time::Instant::now() + Duration::from_secs(minutes as u64 * 60)
-                });
+                self.sleep_until = (minutes > 0)
+                    .then(|| std::time::Instant::now() + Duration::from_secs(minutes as u64 * 60));
             }
             Cmd::Volume(v) => {
                 self.volume = v.clamp(0.0, 1.0);

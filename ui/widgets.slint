@@ -278,6 +278,8 @@ export component SearchField inherits Rectangle {
     in-out property <string> text <=> input.text;
     callback edited(string);
     callback accepted(string);
+    in property <bool> clearable: false;
+    property <length> tail: clearable && input.text != "" ? 88px : 58px;
     min-width: 1px;
     preferred-width: 1px;
     horizontal-stretch: 1;
@@ -295,7 +297,7 @@ export component SearchField inherits Rectangle {
     }
     if input.text == "": Text {
         x: 44px;
-        width: parent.width - 58px;
+        width: parent.width - root.tail;
         text: root.placeholder-text;
         color: Palette.muted;
         font-size: 15px;
@@ -304,7 +306,7 @@ export component SearchField inherits Rectangle {
     }
     input := TextInput {
         x: 44px;
-        width: parent.width - 58px;
+        width: parent.width - root.tail;
         y: (parent.height - self.height) / 2;
         height: 22px;
         color: Palette.text;
@@ -315,6 +317,21 @@ export component SearchField inherits Rectangle {
         accessible-label: root.placeholder-text;
         edited => { root.edited(self.text); }
         accepted => { root.accepted(self.text); }
+    }
+    if root.clearable && input.text != "": IconButton {
+        x: parent.width - self.width - 4px;
+        y: (parent.height - self.height) / 2;
+        width: 40px;
+        height: 40px;
+        icon: Icons.close;
+        icon-size: 18px;
+        tint: Palette.muted;
+        accessible-role: button;
+        accessible-label: "Borrar búsqueda";
+        clicked => {
+            input.text = "";
+            root.edited("");
+        }
     }
 }
 

@@ -96,7 +96,8 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Descargas
 - En **Descargar**, buscá por nombre en YouTube y bajá con un toque. **Historial** lista lo que ya bajaste.
-- Elegí **Apple Music** para buscar la canción por nombre en el catálogo gratuito de iTunes (título, artista y portada); el audio se baja de la coincidencia en YouTube. Spotify no ofrece búsqueda por nombre sin cuenta de desarrollador: pegá el enlace.
+- Elegí **Apple Music** para buscar la canción por nombre en el catálogo gratuito de iTunes (título, artista y portada); el audio se baja de la coincidencia en YouTube.
+- Elegí **Spotify** para buscar por nombre en su catálogo público, sin cuenta (título, artista y portada); el audio también se baja de la coincidencia en YouTube. Usa la misma consulta que el reproductor web de Spotify, que no es una API oficial: si deja de responder, pegá el enlace de la canción.
 - Elegí **SoundCloud** o **Audius** para buscar por nombre, o pegá un enlace público. SoundCloud solo descarga MP3 que el autor distribuye en su feed RSS; para pistas de solo escucha, usá el botón de enlace para abrir SoundCloud. Las listas muestran las pistas visibles en su página pública.
 - Audius muestra pistas con descarga pública habilitada, sin acceso restringido. Se guarda el formato original si es compatible. No se convierten streams en archivos descargables.
 - Pegá links de videos o playlists de YouTube. Aunque el enlace sea largo, el botón **Buscar** queda visible y se envía el texto completo.

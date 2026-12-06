@@ -155,3 +155,160 @@ fn track(title: &str, artist: &str, duration_ms: &Value) -> OnlineTrack {
         origin: "Spotify",
     }
 }
+
+const SEARCH_OP: &str = "searchSuggestions";
+const SEARCH_HASH: &str = "384b40abf8539c17d0627bc004f87b92b98bead65ff7173f68895633c66b1c06";
+/// Any public track: its embed page hands out the anonymous web-player token.
+const TOKEN_PAGE: &str = "https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT";
+
+/// Looks a song up by name in Spotify's public web-player catalogue (no account needed).
+pub fn search(query: &str) -> Result<Vec<OnlineTrack>> {
+    let html = net::get_text(TOKEN_PAGE, net::BROWSER_UA)?;
+    let token = html
+        .split_once("\"accessToken\":\"")
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map(|(token, _)| token)
+        .ok_or("Spotify cambió su página, no se pudo buscar")?;
+    let data = match search_with(query, token, SEARCH_HASH) {
+        Ok(data) if data["data"]["searchV2"].is_object() => data,
+        // Spotify rotates the query id with each web-player build.
+        _ => search_with(query, token, &current_search_hash()?)?,
+    };
+    let tracks = search_tracks(&data);
+    if tracks.is_empty() {
+        return Err("Spotify no encontró canciones con ese nombre".into());
+    }
+    Ok(tracks)
+}
+
+fn search_tracks(data: &Value) -> Vec<OnlineTrack> {
+    data["data"]["searchV2"]["topResultsV2"]["itemsV2"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| &item["item"]["data"])
+        .filter(|t| t["__typename"] == "Track")
+        .filter_map(|t| {
+            let artists: Vec<&str> = t["artists"]["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|a| a["profile"]["name"].as_str())
+                .collect();
+            let cover = t["albumOfTrack"]["coverArt"]["sources"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|c| c["height"].as_u64().is_some_and(|h| h >= 200))
+                .min_by_key(|c| c["height"].as_u64())
+                .and_then(|c| c["url"].as_str())
+                .filter(|u| u.starts_with("https://"));
+            Some(OnlineTrack {
+                title: t["name"].as_str().filter(|n| !n.is_empty())?.to_string(),
+                artist: artists.join(", "),
+                duration_secs: (t["duration"]["totalMilliseconds"].as_u64().unwrap_or(0) / 1000)
+                    as u32,
+                source: cover.map_or(Source::Match, |u| Source::Catalog(u.to_string())),
+                origin: "Spotify",
+            })
+        })
+        .collect()
+}
+
+fn search_with(query: &str, token: &str, hash: &str) -> Result<Value> {
+    let vars = json!({
+        "query": query,
+        "limit": 30,
+        "numberOfTopResults": 30,
+        "offset": 0,
+        "includeAuthors": false
+    });
+    let ext = json!({ "persistedQuery": { "version": 1, "sha256Hash": hash } });
+    let url = format!(
+        "https://api-partner.spotify.com/pathfinder/v1/query?operationName={SEARCH_OP}&variables={}&extensions={}",
+        net::url_encode(&vars.to_string()),
+        net::url_encode(&ext.to_string())
+    );
+    let auth = format!("Bearer {token}");
+    let text = net::get_text_with(
+        &url,
+        &[("User-Agent", net::BROWSER_UA), ("Authorization", &auth)],
+    )?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+/// The desktop page is the one that ships the search query id.
+const DESKTOP_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36";
+
+/// Reads the current query id from the web player's script.
+pub(super) fn current_search_hash() -> Result<String> {
+    let failed = "Spotify cambió su buscador; pegá el enlace de la canción";
+    let page = net::get_text("https://open.spotify.com/search", DESKTOP_UA)?;
+    let prefix = "src=\"https://open.spotifycdn.com/cdn/build/web-player/web-player.";
+    let start = page.find(prefix).ok_or(failed)? + 5;
+    let end = page[start..].find('"').ok_or(failed)? + start;
+    let script = net::get_text(&page[start..end], DESKTOP_UA)?;
+    let marker = format!("\"{SEARCH_OP}\",\"query\",\"");
+    let at = script.find(&marker).ok_or(failed)? + marker.len();
+    let hash = script.get(at..at + 64).ok_or(failed)?;
+    if !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(failed.into());
+    }
+    Ok(hash.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_results_become_catalog_tracks() {
+        let data = json!({"data": {"searchV2": {"topResultsV2": {"itemsV2": [
+            {"item": {"__typename": "TrackResponseWrapper", "data": {
+                "__typename": "Track",
+                "name": "De Música Ligera",
+                "duration": {"totalMilliseconds": 212893},
+                "artists": {"items": [
+                    {"profile": {"name": "Soda Stereo"}},
+                    {"profile": {"name": "Otro"}}
+                ]},
+                "albumOfTrack": {"coverArt": {"sources": [
+                    {"url": "https://i.scdn.co/image/small", "height": 64},
+                    {"url": "https://i.scdn.co/image/mid", "height": 300},
+                    {"url": "https://i.scdn.co/image/big", "height": 640}
+                ]}}
+            }}},
+            {"item": {"data": {"__typename": "Artist", "profile": {"name": "Soda Stereo"}}}},
+            {"item": {"data": {"__typename": "Track", "name": "Sin portada"}}},
+            {"item": {"data": {"__typename": "Track", "name": ""}}},
+            {"item": {"data": {"__typename": "Track", "name": "Portada insegura",
+                "albumOfTrack": {"coverArt": {"sources": [
+                    {"url": "http://example.com/a.jpg", "height": 300}
+                ]}}}}}
+        ]}}}});
+        let tracks = search_tracks(&data);
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].title, "De Música Ligera");
+        assert_eq!(tracks[0].artist, "Soda Stereo, Otro");
+        assert_eq!(tracks[0].duration_secs, 212);
+        assert_eq!(tracks[0].origin, "Spotify");
+        assert!(
+            matches!(&tracks[0].source, Source::Catalog(u) if u == "https://i.scdn.co/image/mid")
+        );
+        assert!(matches!(tracks[1].source, Source::Match));
+        assert_eq!(tracks[1].duration_secs, 0);
+        assert!(matches!(tracks[2].source, Source::Match));
+    }
+
+    #[test]
+    fn empty_or_unexpected_search_response_has_no_tracks() {
+        assert!(search_tracks(&json!({})).is_empty());
+        assert!(
+            search_tracks(&json!({"errors": [{"message": "PersistedQueryNotFound"}]})).is_empty()
+        );
+        assert!(
+            search_tracks(&json!({"data": {"searchV2": {"topResultsV2": {"itemsV2": "x"}}}}))
+                .is_empty()
+        );
+    }
+}
