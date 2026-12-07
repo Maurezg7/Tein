@@ -158,6 +158,18 @@ La [edición de escritorio 1.4.0](https://github.com/Maurezg7/Tein/releases/tag/
 
 Los paquetes de Linux necesitan una sesión gráfica y una salida de audio ALSA (puede ser PipeWire o PulseAudio con compatibilidad ALSA). Instalan Zenity para los selectores de archivos. Si el controlador gráfico no ofrece OpenGL, probá `SLINT_BACKEND=winit-software tein`. No son para ARM ni para Void musl. Para verificar la descarga, compará su SHA-256 con **SHA256SUMS** en la release.
 
+## Instalación en FreeBSD
+
+Hay un [binario para FreeBSD 14 x86-64](https://github.com/Maurezg7/Tein/releases/tag/bsd-v1.6.1). Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real.
+
+```sh
+pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender
+tar -xf tein-1.6.1-freebsd-x86_64.tar.xz
+./tein-1.6.1-freebsd-x86_64/tein
+```
+
+OpenBSD y NetBSD no tienen binario; hay que compilar desde el código con `cargo build --release --bin tein-desktop` y no están probados.
+
 ## Instalación en Android
 
 1. Descargá **[Tein.apk](https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk)** desde el celular.
