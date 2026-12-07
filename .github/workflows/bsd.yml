@@ -1,0 +1,45 @@
+name: BSD
+on:
+  push:
+    branches: [main, "devin/*-bsd"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bsd-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  freebsd:
+    name: FreeBSD x86-64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          prepare: |
+            pkg install -y rust pkgconf bzip2 freetype2 alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb bash xorg-vfb xkeyboard-config mesa-dri dejavu
+          run: |
+            set -e
+            pkg-config --libs fontconfig || { ls /usr/local/libdata/pkgconfig | head -50; printf "prefix=/usr\nlibdir=/usr/lib\nincludedir=/usr/include\nName: bzip2\nDescription: bzip2\nVersion: 1.0.8\nLibs: -lbz2\nCflags:\n" > /usr/local/libdata/pkgconfig/bzip2.pc; }
+            cargo build --release --bin tein-desktop
+            VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+            DIR="tein-$VERSION-freebsd-x86_64"
+            mkdir -p "$DIR"
+            cp target/release/tein-desktop "$DIR/tein"
+            cp LICENSE packaging/desktop/tein.desktop docs/logo.svg "$DIR/" 2>/dev/null || cp LICENSE "$DIR/"
+            ldd "$DIR/tein"
+            Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+            sleep 3
+            DISPLAY=:99 SLINT_BACKEND=winit-software bash packaging/desktop/smoke.sh "$PWD/$DIR/tein"
+            tar -cJf "$DIR.tar.xz" "$DIR"
+            sha256 "$DIR.tar.xz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tein-freebsd-x86_64
+          path: tein-*-freebsd-x86_64.tar.xz
+          if-no-files-found: error
