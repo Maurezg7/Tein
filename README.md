@@ -12,14 +12,14 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 <a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">
   <img src="https://img.shields.io/badge/Descargar%20APK-Android-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" height="48">
 </a>
-<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.4.0">Descargar para PC</a>
+<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.4.0">Descargar para PC</a> · <a href="https://maurezg7.github.io/Tein/">Sitio web</a>
 
 <br><br>
 
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8.0%20a%2015-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Slint](https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square)
-![APK](https://img.shields.io/badge/APK_universal-21.23%20MB-8b5cf6?style=flat-square)
+![APK](https://img.shields.io/badge/APK_universal-21.38%20MB-8b5cf6?style=flat-square)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-a78bfa?style=flat-square)
 
 </div>
@@ -115,7 +115,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- **Peso de descarga:** el APK firmado de **1.6.0 pesa 21,37 MB** (21.366.135 bytes; 20,38 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.6.1 pesa 21,38 MB** (21.382.519 bytes; 20,39 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 
