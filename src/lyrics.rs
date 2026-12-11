@@ -38,6 +38,7 @@ fn read_embedded_lyrics(path: &Path) -> Option<String> {
 }
 
 pub fn parse_lrc(raw: &str) -> Vec<LyricLine> {
+    let raw = raw.trim_start_matches('\u{feff}');
     let mut synced = Vec::new();
     let mut plain = Vec::new();
     for line in raw.lines() {
@@ -86,8 +87,9 @@ pub fn parse_lrc(raw: &str) -> Vec<LyricLine> {
 fn parse_timestamp(tag: &str) -> Option<f32> {
     let (min_s, sec_s) = tag.split_once(':')?;
     let min: f32 = min_s.trim().parse().ok()?;
-    let sec: f32 = sec_s.trim().parse().ok()?;
-    if min >= 0.0 && (0.0..60.0).contains(&sec) {
+    let sec_norm = sec_s.trim().replace(',', ".");
+    let sec: f32 = sec_norm.parse().ok()?;
+    if min.is_finite() && sec.is_finite() && min >= 0.0 && (0.0..60.0).contains(&sec) {
         Some(min * 60.0 + sec)
     } else {
         None
@@ -127,5 +129,15 @@ mod tests {
         assert_eq!(active_index(&lines, 6.0), 0);
         assert_eq!(active_index(&lines, 12.1), 1);
         assert_eq!(active_index(&lines, 31.0), 3);
+    }
+
+    #[test]
+    fn parses_bom_and_comma_timestamps() {
+        let raw = "\u{feff}[00:01,50]Inicio con BOM\n[00:10,25]Coma decimal\n";
+        let lines = parse_lrc(raw);
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0].text, "Inicio con BOM");
+        assert!((lines[0].time_secs - 1.5).abs() < 1e-4);
+        assert!((lines[1].time_secs - 10.25).abs() < 1e-4);
     }
 }

@@ -48,7 +48,14 @@ pub fn list_skins() -> Vec<PathBuf> {
     out
 }
 
+const MAX_WSZ_FILE_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_WSZ_ENTRY_BYTES: usize = 8 * 1024 * 1024;
+
 pub fn import_skin(src: &Path) -> Result<WszSkin, String> {
+    let meta = std::fs::metadata(src).map_err(|e| format!("No se pudo leer el archivo: {e}"))?;
+    if meta.len() > MAX_WSZ_FILE_BYTES {
+        return Err("El archivo .wsz supera el límite de 32 MB".into());
+    }
     let bytes = std::fs::read(src).map_err(|e| format!("No se pudo leer el archivo: {e}"))?;
     let stem = src
         .file_stem()
@@ -68,13 +75,25 @@ pub fn import_skin(src: &Path) -> Result<WszSkin, String> {
             }
         })
         .collect();
-    let dest = dir.join(format!("{}.wsz", safe.trim()));
+    let safe_stem = safe.trim();
+    let dest = dir.join(format!(
+        "{}.wsz",
+        if safe_stem.is_empty() {
+            "skin"
+        } else {
+            safe_stem
+        }
+    ));
     std::fs::write(&dest, &bytes).map_err(|e| format!("No se pudo guardar la skin: {e}"))?;
     skin.path = dest;
     Ok(skin)
 }
 
 pub fn load_skin(path: &Path) -> Result<WszSkin, String> {
+    let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    if meta.len() > MAX_WSZ_FILE_BYTES {
+        return Err("El archivo .wsz supera el límite de 32 MB".into());
+    }
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let name = path
         .file_stem()
@@ -266,7 +285,8 @@ fn blend(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 3] {
 
 fn parse_hex_color(s: &str) -> Option<[u8; 3]> {
     let hex = s.trim().trim_start_matches('#');
-    if hex.len() < 6 {
+    let bytes = hex.as_bytes();
+    if bytes.len() < 6 || !bytes[..6].iter().all(u8::is_ascii_hexdigit) {
         return None;
     }
     let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
@@ -310,7 +330,7 @@ fn read_zip_entries(data: &[u8]) -> Result<HashMap<String, Vec<u8>>, String> {
     let mut out = HashMap::new();
     let mut pos = cd_offset;
     for _ in 0..cd_count {
-        if pos + 46 > data.len() || data[pos..pos + 4] != CD_SIG {
+        if pos.checked_add(46).is_none_or(|end| end > data.len()) || data[pos..pos + 4] != CD_SIG {
             break;
         }
         let method = u16::from_le_bytes([data[pos + 10], data[pos + 11]]);
@@ -330,11 +350,20 @@ fn read_zip_entries(data: &[u8]) -> Result<HashMap<String, Vec<u8>>, String> {
             data[pos + 45],
         ]) as usize;
 
-        if pos + 46 + name_len > data.len() {
+        let Some(name_end) = pos.checked_add(46).and_then(|v| v.checked_add(name_len)) else {
+            break;
+        };
+        if name_end > data.len() {
             break;
         }
-        let name = String::from_utf8_lossy(&data[pos + 46..pos + 46 + name_len]).into_owned();
-        pos += 46 + name_len + extra_len + comment_len;
+        let name = String::from_utf8_lossy(&data[pos + 46..name_end]).into_owned();
+        let Some(next_pos) = name_end
+            .checked_add(extra_len)
+            .and_then(|v| v.checked_add(comment_len))
+        else {
+            break;
+        };
+        pos = next_pos;
 
         // Only decode the files we need, capped at 8 MB each.
         let lower = name.to_ascii_lowercase();
@@ -344,19 +373,37 @@ fn read_zip_entries(data: &[u8]) -> Result<HashMap<String, Vec<u8>>, String> {
         {
             continue;
         }
-        if lfh_offset + 30 > data.len() || data[lfh_offset..lfh_offset + 4] != LFH_SIG {
+        if lfh_offset
+            .checked_add(30)
+            .is_none_or(|end| end > data.len())
+            || data[lfh_offset..lfh_offset + 4] != LFH_SIG
+        {
             continue;
         }
         let lfh_name = u16::from_le_bytes([data[lfh_offset + 26], data[lfh_offset + 27]]) as usize;
         let lfh_extra = u16::from_le_bytes([data[lfh_offset + 28], data[lfh_offset + 29]]) as usize;
-        let payload_start = lfh_offset + 30 + lfh_name + lfh_extra;
-        let Some(payload) = data.get(payload_start..payload_start.saturating_add(comp_size)) else {
+        let Some(payload_start) = lfh_offset
+            .checked_add(30)
+            .and_then(|v| v.checked_add(lfh_name))
+            .and_then(|v| v.checked_add(lfh_extra))
+        else {
+            continue;
+        };
+        let Some(payload_end) = payload_start.checked_add(comp_size) else {
+            continue;
+        };
+        let Some(payload) = data.get(payload_start..payload_end) else {
             continue;
         };
         let content = match method {
-            0 => payload.to_vec(),
+            0 => {
+                if payload.len() > MAX_WSZ_ENTRY_BYTES {
+                    continue;
+                }
+                payload.to_vec()
+            }
             8 => {
-                let mut dec = DeflateDecoder::new(payload).take(8 * 1024 * 1024);
+                let mut dec = DeflateDecoder::new(payload).take(MAX_WSZ_ENTRY_BYTES as u64);
                 let mut buf = Vec::new();
                 if dec.read_to_end(&mut buf).is_ok() {
                     buf
@@ -445,5 +492,12 @@ mod tests {
         assert_eq!(skin.accent, [0xff, 0xcc, 0x00]);
         assert_eq!(skin.lcd_bg, [0, 200, 50]);
         assert_eq!(skin.vis_peak, [230, 85, 50]);
+    }
+
+    #[test]
+    fn hex_color_ignores_multibyte_utf8_without_panicking() {
+        assert_eq!(parse_hex_color("#ñññ"), None);
+        assert_eq!(parse_hex_color("#aéé000"), None);
+        assert_eq!(parse_hex_color("#12ABef"), Some([0x12, 0xab, 0xef]));
     }
 }

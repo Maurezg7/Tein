@@ -2132,10 +2132,12 @@ component SidebarItem inherits Rectangle {
 }
 
 component DesktopDock inherits Rectangle {
+    in property <bool> has-panel: true;
     in-out property <bool> panel-open;
     in-out property <int> panel-tab;
     callback open-full();
     callback open-eq();
+    callback open-queue();
     height: 86px;
     background: Palette.skin ? Palette.surface : Palette.bar;
     if Palette.skin: Bevel { depth: 2px; }
@@ -2329,10 +2331,12 @@ component DesktopDock inherits Rectangle {
                 height: 32px;
                 icon: Icons.lyrics;
                 icon-size: 17px;
-                tint: root.panel-open && root.panel-tab == 1 ? Palette.accent : Palette.muted;
-                filled: root.panel-open && root.panel-tab == 1;
+                tint: root.has-panel && root.panel-open && root.panel-tab == 1 ? Palette.accent : Palette.muted;
+                filled: root.has-panel && root.panel-open && root.panel-tab == 1;
                 clicked => {
-                    if root.panel-open && root.panel-tab == 1 {
+                    if !root.has-panel {
+                        if State.has-current { root.open-full(); }
+                    } else if root.panel-open && root.panel-tab == 1 {
                         root.panel-open = false;
                     } else {
                         root.panel-tab = 1;
@@ -2345,10 +2349,12 @@ component DesktopDock inherits Rectangle {
                 height: 32px;
                 icon: Icons.queue;
                 icon-size: 17px;
-                tint: root.panel-open && root.panel-tab == 2 ? Palette.accent : Palette.muted;
-                filled: root.panel-open && root.panel-tab == 2;
+                tint: root.has-panel && root.panel-open && root.panel-tab == 2 ? Palette.accent : Palette.muted;
+                filled: root.has-panel && root.panel-open && root.panel-tab == 2;
                 clicked => {
-                    if root.panel-open && root.panel-tab == 2 {
+                    if !root.has-panel {
+                        root.open-queue();
+                    } else if root.panel-open && root.panel-tab == 2 {
                         root.panel-open = false;
                     } else {
                         root.panel-tab = 2;
@@ -2724,17 +2730,19 @@ export component AppWindow inherits Window {
                 if root.current-tab == 4: FadeIn { SettingsPage { wide: true; } }
             }
             // Right Inspector Panel (Now Playing / Lyrics / Queue)
-            if root.desktop-panel-open && root.width >= 1060px: DesktopRightPanel {
+            if root.desktop-panel-open && root.width >= 980px: DesktopRightPanel {
                 tab <=> root.desktop-panel-tab;
                 close => { root.desktop-panel-open = false; }
                 expand => { root.player-open = true; }
             }
         }
         DesktopDock {
+            has-panel: root.width >= 980px;
             panel-open <=> root.desktop-panel-open;
             panel-tab <=> root.desktop-panel-tab;
             open-full => { root.player-open = true; }
             open-eq => { root.current-tab = 4; }
+            open-queue => { root.current-tab = 3; }
         }
         if root.bottom-inset > 0: Rectangle { height: root.bottom-inset; }
     }

@@ -61,7 +61,7 @@ public class MainActivity extends NativeActivity {
         } else if (requestCode == PICK_FILE) {
             final android.net.Uri uri = data.getData();
             new Thread(() -> {
-                TeinBridge.pickedFile = copyToCache(uri, displayName(uri, "picked-file"));
+                TeinBridge.pickedFile = copyToImportCache(uri, displayName(uri, "picked-file"));
                 TeinBridge.push(TeinBridge.ACTION_FILE);
             }).start();
         }
@@ -73,16 +73,28 @@ public class MainActivity extends NativeActivity {
             if (c != null && c.moveToFirst()) {
                 String name = c.getString(0);
                 if (name != null && !name.isEmpty()) {
-                    return name.replace('/', '_').replace('\\', '_');
+                    String safe = name.replace('/', '_').replace('\\', '_').trim();
+                    if (!safe.isEmpty() && !safe.equals(".") && !safe.equals("..")) {
+                        return safe;
+                    }
                 }
             }
         } catch (RuntimeException ignored) {}
         return fallback;
     }
 
+    private String copyToImportCache(android.net.Uri uri, String filename) {
+        java.io.File dir = new java.io.File(getCacheDir(), "tein-import");
+        dir.mkdirs();
+        return copyToFile(uri, new java.io.File(dir, filename));
+    }
+
     /** Copies a picked file into the cache so native code can read it by path. */
     private String copyToCache(android.net.Uri uri, String filename) {
-        java.io.File out = new java.io.File(getCacheDir(), filename);
+        return copyToFile(uri, new java.io.File(getCacheDir(), filename));
+    }
+
+    private String copyToFile(android.net.Uri uri, java.io.File out) {
         try (java.io.InputStream in = getContentResolver().openInputStream(uri);
              java.io.OutputStream os = new java.io.FileOutputStream(out)) {
             if (in == null) return "";
@@ -91,12 +103,16 @@ public class MainActivity extends NativeActivity {
             int n;
             while ((n = in.read(buf)) > 0) {
                 total += n;
-                if (total > 40L * 1024 * 1024) return "";
+                if (total > 32L * 1024 * 1024) {
+                    out.delete();
+                    return "";
+                }
                 os.write(buf, 0, n);
             }
             return out.getAbsolutePath();
         } catch (java.io.IOException | RuntimeException e) {
-            android.util.Log.w("tein", "No se pudo leer la imagen", e);
+            out.delete();
+            android.util.Log.w("tein", "No se pudo leer el archivo", e);
             return "";
         }
     }
