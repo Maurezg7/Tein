@@ -12,7 +12,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 <a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">
   <img src="https://img.shields.io/badge/Descargar%20APK-Android-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" height="48">
 </a>
-<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.4.0">Descargar para PC</a> · <a href="https://maurezg7.github.io/Tein/">Sitio web</a>
+<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.6.2">Descargar para PC</a> · <a href="https://maurezg7.github.io/Tein/">Sitio web</a>
  · <a href="#tein-en-apple">Mac, iPhone y iPad</a>
 
 <br><br>
@@ -20,7 +20,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8.0%20a%2015-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Slint](https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square)
-![APK](https://img.shields.io/badge/APK_universal-21.38%20MB-8b5cf6?style=flat-square)
+![APK](https://img.shields.io/badge/APK_universal-21.44%20MB-8b5cf6?style=flat-square)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-a78bfa?style=flat-square)
 
 </div>
@@ -86,6 +86,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 - Buscador instantáneo en tu música
 - Favoritas y listas de reproducción propias
 - Menú **⋮** en la biblioteca, la cola y el reproductor: editá título, artista y álbum sin perder la portada, o elegí **Eliminar archivo…** y confirmá. **Quitar de la cola** no borra el archivo.
+- **Selección múltiple:** mantené apretada una canción de la Biblioteca, marcá varias y borralas juntas con una sola confirmación, o añadilas a la cola.
 - Editá con libertad: nombre y artista de un álbum entero, nombre de un artista o de una lista, y la **foto de portada** de canciones, álbumes, artistas y listas con una imagen de tu galería
 - Portadas en todas las listas y cuadrícula de álbumes, artistas y listas
 - **Completar datos y portada**: busca título, artista, álbum, año y portada y los guarda en el archivo (una canción o un artista/álbum/lista entero)
@@ -116,7 +117,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- **Peso de descarga:** el APK firmado de **1.6.1 pesa 21,38 MB** (21.382.519 bytes; 20,39 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.6.2 pesa 21,44 MB** (21.435.767 bytes; 20,44 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 
@@ -145,15 +146,15 @@ En Android 11 o superior, si Android impide editar o borrar un archivo de otra a
 
 ## Instalación en PC
 
-La [edición de escritorio 1.4.0](https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.4.0) es para **PC Intel/AMD de 64 bits**. Usá el paquete de tu sistema; no necesitás Rust.
+La [edición de escritorio 1.6.2](https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.6.2) es para **PC Intel/AMD de 64 bits**. Usá el paquete de tu sistema; no necesitás Rust.
 
 | Sistema | Descarga | Desde la carpeta de descarga |
 |---|---|---|
-| Windows 10/11 x64 | [ZIP portátil](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/Tein-1.4.0-windows-x64.zip) | Extraé el ZIP y abrí **Tein.exe**. No requiere administrador; no tiene firma Authenticode. |
-| Debian 12 o posterior | [.deb](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein_1.4.0-1_amd64.deb) | `sudo apt install ./tein_1.4.0-1_amd64.deb` |
-| Fedora | [.rpm](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein-1.4.0-1.x86_64.rpm) | `sudo dnf install ./tein-1.4.0-1.x86_64.rpm` |
-| Arch Linux | [.pkg.tar.zst](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein-1.4.0-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./tein-1.4.0-1-x86_64.pkg.tar.zst` |
-| Void Linux **glibc** | [.xbps](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.4.0/tein-1.4.0_1.x86_64.xbps) | `xbps-rindex -a ./tein-1.4.0_1.x86_64.xbps` y luego `sudo xbps-install --repository="$PWD" tein` |
+| Windows 10/11 x64 | [ZIP portátil](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/Tein-1.6.2-windows-x64.zip) | Extraé el ZIP y abrí **Tein.exe**. No requiere administrador; no tiene firma Authenticode. |
+| Debian 12 o posterior | [.deb](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein_1.6.2-1_amd64.deb) | `sudo apt install ./tein_1.6.2-1_amd64.deb` |
+| Fedora | [.rpm](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein-1.6.2-1.x86_64.rpm) | `sudo dnf install ./tein-1.6.2-1.x86_64.rpm` |
+| Arch Linux | [.pkg.tar.zst](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein-1.6.2-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./tein-1.6.2-1-x86_64.pkg.tar.zst` |
+| Void Linux **glibc** | [.xbps](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein-1.6.2_1.x86_64.xbps) | `xbps-rindex -a ./tein-1.6.2_1.x86_64.xbps` y luego `sudo xbps-install --repository="$PWD" tein` |
 
 **Primer uso:** Tein escanea la carpeta Música de tu cuenta (en Linux respeta `XDG_MUSIC_DIR`) y la carpeta elegida en **Ajustes → Cambiar carpeta**. Incluye el reproductor, las listas, el buscador, las descargas, el ecualizador y las skins de Android. En Linux aparece en el menú de aplicaciones y también se abre con `tein`. Los controles de notificación y de pantalla bloqueada de Android no se trasladan al escritorio.
 
@@ -186,6 +187,18 @@ open Tein.xcodeproj
 ```
 
 En Xcode elegí **Tein**, seleccioná un simulador iPhone o iPad y pulsá **Run**. Para un dispositivo propio, conectalo, elegí un equipo en **Signing & Capabilities**, cambiá el identificador si Xcode lo pide y activá el modo desarrollador del dispositivo. Una [cuenta personal gratuita](https://developer.apple.com/support/compare-memberships/) permite pruebas limitadas; para distribuir por TestFlight o App Store se necesita Apple Developer Program. El proyecto no incluye certificados ni perfiles.
+
+## Instalación en FreeBSD
+
+Hay un [binario para FreeBSD 14 x86-64](https://github.com/Maurezg7/Tein/releases/tag/bsd-v1.6.2). Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real.
+
+```sh
+pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender
+tar -xf tein-1.6.2-freebsd-x86_64.tar.xz
+./tein-1.6.2-freebsd-x86_64/tein
+```
+
+OpenBSD y NetBSD no tienen binario; hay que compilar desde el código con `cargo build --release --bin tein-desktop` y no están probados.
 
 ## Instalación en Android
 

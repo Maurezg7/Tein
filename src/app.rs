@@ -24,6 +24,7 @@ enum MenuAction {
     Delete,
     Edit,
     ConfirmDelete,
+    ConfirmDeleteSelected,
     Cancel,
     PlayGroup,
     ShuffleGroup,
@@ -103,6 +104,8 @@ struct Core {
     view: i32,
     group: Option<String>,
     visible: Vec<Track>,
+    selecting: bool,
+    selected: std::collections::HashSet<String>,
     group_keys: Vec<String>,
     online: Vec<(OnlineTrack, i32)>,
     online_collection: Option<String>,
@@ -251,25 +254,98 @@ fn bind(ui: &AppWindow) {
         with(|ui, core| {
             core.view = v;
             core.group = None;
+            end_selection(core);
             refresh_library(ui, core);
         })
     });
     st.on_group_clicked(|i| {
         with(|ui, core| {
             core.group = core.group_keys.get(i as usize).cloned();
+            end_selection(core);
             refresh_library(ui, core);
         })
     });
     st.on_group_back(|| {
         with(|ui, core| {
             core.group = None;
+            end_selection(core);
             refresh_library(ui, core);
         })
     });
     st.on_rescan(rescan);
+    st.on_track_held(|i| {
+        with(|ui, core| {
+            core.selecting = true;
+            toggle_selected(ui, core, i as usize);
+        })
+    });
+    st.on_select_all(|| {
+        with(|ui, core| {
+            let all = core.visible.iter().all(|t| core.selected.contains(&t.path));
+            for t in &core.visible {
+                if all {
+                    core.selected.remove(&t.path);
+                } else {
+                    core.selected.insert(t.path.clone());
+                }
+            }
+            refresh_library(ui, core);
+        })
+    });
+    st.on_select_cancel(|| {
+        with(|ui, core| {
+            end_selection(core);
+            refresh_library(ui, core);
+        })
+    });
+    st.on_enqueue_selected(|| {
+        with(|ui, core| {
+            let picked = selected_tracks(core);
+            let n = picked.len();
+            if n == 0 {
+                return;
+            }
+            for t in picked {
+                send(Cmd::Enqueue(t));
+            }
+            end_selection(core);
+            refresh_library(ui, core);
+            toast(
+                ui,
+                core,
+                format!("{} a la cola", counted(n, "añadida", "añadidas")),
+            );
+        })
+    });
+    st.on_delete_selected(|| {
+        with(|ui, core| {
+            let n = core.selected.len();
+            if n > 0 {
+                core.menu_track = None;
+                core.menu_group = None;
+                show_menu(
+                    ui,
+                    core,
+                    &format!(
+                        "¿Eliminar {} del dispositivo?",
+                        counted(n, "canción", "canciones")
+                    ),
+                    vec![
+                        (MenuAction::Cancel, "Cancelar"),
+                        (
+                            MenuAction::ConfirmDeleteSelected,
+                            "Eliminar definitivamente",
+                        ),
+                    ],
+                );
+            }
+        })
+    });
     st.on_track_clicked(|i| {
-        with(|_, core| {
-            if !core.visible.is_empty() {
+        with(|ui, core| {
+            if core.selecting {
+                toggle_selected(ui, core, i as usize);
+            } else if !core.visible.is_empty() {
                 send(Cmd::Play {
                     queue: core.visible.clone(),
                     index: i as usize,
@@ -659,6 +735,7 @@ fn refresh_library(ui: &AppWindow, core: &mut Core) {
                 playing: current.as_deref() == Some(t.path.as_str()),
                 art: art_of(core, t).0,
                 has_art: core.thumbs.contains_key(&art::key(t)),
+                selected: core.selected.contains(&t.path),
             })
             .collect(),
     ));
@@ -686,6 +763,10 @@ fn refresh_library(ui: &AppWindow, core: &mut Core) {
             })
             .collect(),
     ));
+    core.selected
+        .retain(|p| core.library.iter().any(|t| &t.path == p));
+    st.set_selecting(core.selecting);
+    st.set_selected_count(core.selected.len() as i32);
     st.set_group_title(core.group.clone().unwrap_or_default().into());
     let hero = core
         .group
@@ -713,6 +794,86 @@ fn refresh_library(ui: &AppWindow, core: &mut Core) {
     core.group_keys = groups.into_iter().map(|(n, _, _)| n).collect();
     refresh_fav(ui, core);
     request_thumbs(core);
+}
+
+fn end_selection(core: &mut Core) {
+    core.selecting = false;
+    core.selected.clear();
+}
+
+fn toggle_selected(ui: &AppWindow, core: &mut Core, i: usize) {
+    if let Some(t) = core.visible.get(i) {
+        if !core.selected.remove(&t.path) {
+            core.selected.insert(t.path.clone());
+        }
+        refresh_library(ui, core);
+    }
+}
+
+/// Selected tracks in library order, so the result does not depend on tap order.
+fn selected_tracks(core: &Core) -> Vec<Track> {
+    core.library
+        .iter()
+        .filter(|t| core.selected.contains(&t.path))
+        .cloned()
+        .collect()
+}
+
+fn counted(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// Removes a deleted file from the library, playlists, queue and art caches.
+fn forget_track(core: &mut Core, t: &Track) {
+    forget_art(core, &art::key(t));
+    player::forget_cover(&t.path);
+    send(Cmd::Forget(t.path.clone()));
+    core.library.retain(|x| x.path != t.path);
+    for p in &mut core.playlists {
+        p.paths.retain(|x| x != &t.path);
+    }
+}
+
+fn delete_selected(ui: &AppWindow, core: &mut Core) {
+    let mut deleted = 0;
+    let mut failed = 0;
+    let mut last_error = None;
+    for t in selected_tracks(core) {
+        match std::fs::remove_file(&t.path) {
+            Ok(()) => {
+                forget_track(core, &t);
+                deleted += 1;
+            }
+            Err(e) => {
+                failed += 1;
+                last_error = Some(e);
+            }
+        }
+    }
+    if deleted > 0 {
+        library::save_cache(&core.library);
+        store::save_playlists(&core.playlists);
+    }
+    if failed == 0 {
+        end_selection(core);
+    }
+    refresh_library(ui, core);
+    match last_error {
+        Some(e) if deleted == 0 => write_error(ui, core, e),
+        Some(_) => toast(
+            ui,
+            core,
+            format!(
+                "{}; {failed} no se pudieron eliminar",
+                counted(deleted, "eliminada", "eliminadas")
+            ),
+        ),
+        None => toast(
+            ui,
+            core,
+            counted(deleted, "archivo eliminado", "archivos eliminados"),
+        ),
+    }
 }
 
 fn open_group_menu(ui: &AppWindow, core: &mut Core, key: String) {
@@ -891,6 +1052,7 @@ fn refresh_queue(ui: &AppWindow, core: &Core) {
                 playing: i == snap.index,
                 art,
                 has_art,
+                selected: false,
             }
         })
         .collect();
@@ -1145,13 +1307,7 @@ fn menu_action(ui: &AppWindow, core: &mut Core, i: usize) {
             if let Some(t) = track {
                 match std::fs::remove_file(&t.path) {
                     Ok(()) => {
-                        forget_art(core, &art::key(&t));
-                        player::forget_cover(&t.path);
-                        send(Cmd::Forget(t.path.clone()));
-                        core.library.retain(|x| x.path != t.path);
-                        for p in &mut core.playlists {
-                            p.paths.retain(|x| x != &t.path);
-                        }
+                        forget_track(core, &t);
                         library::save_cache(&core.library);
                         store::save_playlists(&core.playlists);
                         refresh_library(ui, core);
@@ -1161,6 +1317,7 @@ fn menu_action(ui: &AppWindow, core: &mut Core, i: usize) {
                 }
             }
         }
+        MenuAction::ConfirmDeleteSelected => delete_selected(ui, core),
         MenuAction::PlayGroup | MenuAction::ShuffleGroup => {
             let saved = core
                 .group

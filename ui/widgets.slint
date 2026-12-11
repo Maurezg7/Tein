@@ -346,12 +346,34 @@ export component ListRow inherits Rectangle {
     in property <string> icon: Icons.note;
     in property <bool> show-more: true;
     in property <length> side-padding: 16px;
+    in property <bool> selecting;
+    in property <bool> selected;
+    in property <bool> holdable;
     callback clicked();
     callback more();
+    callback held();
+    property <bool> hold-fired;
     height: 66px;
-    background: ta.pressed ? Palette.stroke : Palette.skin && root.highlighted ? Palette.accent-soft : transparent;
+    background: ta.pressed ? Palette.stroke : root.selected || (Palette.skin && root.highlighted) ? Palette.accent-soft : transparent;
     ta := TouchArea {
-        clicked => { root.clicked(); }
+        clicked => {
+            if root.hold-fired {
+                root.hold-fired = false;
+            } else {
+                root.clicked();
+            }
+        }
+        changed pressed => {
+            if self.pressed { root.hold-fired = false; }
+        }
+    }
+    Timer {
+        interval: 450ms;
+        running: root.holdable && ta.pressed && !root.selecting && !root.hold-fired;
+        triggered => {
+            root.hold-fired = true;
+            root.held();
+        }
     }
     HorizontalLayout {
         padding-left: root.side-padding;
@@ -401,7 +423,30 @@ export component ListRow inherits Rectangle {
             vertical-alignment: center;
             horizontal-alignment: right;
         }
-        if root.show-more: IconButton {
+        if root.selecting: Rectangle {
+            width: 48px;
+            accessible-role: checkbox;
+            accessible-label: "Seleccionar " + root.title;
+            accessible-checked: root.selected;
+            accessible-action-default => { root.clicked(); }
+            Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: 12px * Palette.round;
+                border-width: 2px;
+                border-color: root.selected ? Palette.accent : Palette.muted;
+                background: root.selected ? Palette.accent : transparent;
+                if root.selected: Path {
+                    width: 16px;
+                    height: 16px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: Icons.check;
+                    fill: Palette.on-accent;
+                }
+            }
+        }
+        if root.show-more && !root.selecting: IconButton {
             icon: Icons.more;
             accessible-role: button;
             accessible-label: "Opciones de " + root.title;
@@ -413,7 +458,7 @@ export component ListRow inherits Rectangle {
             y: (parent.height - self.height) / 2;
             clicked => { root.more(); }
         }
-        if !root.show-more: Rectangle { width: 12px; }
+        if !root.show-more && !root.selecting: Rectangle { width: 12px; }
     }
 }
 
