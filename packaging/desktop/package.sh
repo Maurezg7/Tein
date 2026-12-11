@@ -55,8 +55,22 @@ arch)
     tar czf payload.tar.gz -C stage usr
     sed "s/@VERSION@/$version/" "$here/PKGBUILD" > PKGBUILD
     makepkg -g >> PKGBUILD
-    PKGEXT=.pkg.tar.zst makepkg
-    cp ./*.pkg.tar.zst "$out/"
+    PACKAGER="deiko777 <deiko777@proton.me>" PKGEXT=.pkg.tar.zst makepkg -d
+    pkg_out="$out/tein-${version}-1-x86_64.pkg.tar.zst"
+    # Repack with .PKGINFO as the very first entry and no ./ prefixes so every
+    # libalpm/pacman version reads package metadata cleanly.
+    mkdir -p repack
+    bsdtar -xpf ./*.pkg.tar.zst -C repack
+    (
+        cd repack
+        LANG=C bsdtar --no-xattrs --uid 0 --gid 0 --uname root --gname root \
+            -cf - .PKGINFO .BUILDINFO .MTREE usr \
+            | zstd -c -T0 > "$pkg_out"
+    )
+    if command -v pacman >/dev/null 2>&1; then
+        pacman -Qp "$pkg_out" >/dev/null
+        pacman -Qip "$pkg_out" >/dev/null
+    fi
     ;;
 void)
     xbps-create -A x86_64 -n "tein-${version}_1" -s 'Reproductor de música con biblioteca, descargas y skins' \

@@ -3,132 +3,490 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tein · Reproductor de música liviano hecho en Rust</title>
-<meta name="description" content="Tein reproduce tu música local, busca y descarga canciones, edita portadas y cambia de aspecto con 69 diseños. Gratis para Android, Windows y Linux.">
-<meta property="og:title" content="Tein · Reproductor de música">
-<meta property="og:description" content="Tu biblioteca, buscador, descargas y 69 diseños en una app liviana.">
-<meta property="og:image" content="https://maurezg7.github.io/Tein/img/reproductor.webp">
+<title>Tein 1.7.0 · Reproductor de música nativo hecho en Rust</title>
+<meta name="description" content="Tein 1.7.0: reproductor liviano hecho en Rust para Android, Windows, Linux y FreeBSD. Espectro FFT real, skins .wsz de Winamp, letras .lrc, EQ de 10 bandas y descargas.">
+<meta property="og:title" content="Tein 1.7.0 · Reproductor de música en Rust">
+<meta property="og:description" content="Interfaz moderna para PC, 69 diseños + skins .wsz de Winamp, espectro real, letras .lrc y descargas.">
+<meta property="og:image" content="https://maurezg7.github.io/Tein/site/img/pc-violeta.webp">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
-:root{--bg:#0d0b14;--panel:#17131f;--line:#2a2338;--text:#f3f0fa;--muted:#a59fb8;--accent:#8b5cf6;--accent-2:#a78bfa}
+:root{
+  --bg:#090710;
+  --bg-2:#110d1b;
+  --panel:#161124;
+  --panel-hi:#1e1732;
+  --line:#2b2242;
+  --line-hi:#47356e;
+  --text:#f5f2ff;
+  --muted:#a89ec2;
+  --accent:#8b5cf6;
+  --accent-2:#b794ff;
+  --winamp:#22c55e;
+  --radius:18px;
+}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--accent-2)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--text);text-decoration:none}
-.brand img{width:34px;height:34px;border-radius:9px}
-nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:15px}
-nav a:hover{color:var(--text)}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 70px}
-h1{font-size:clamp(34px,6vw,56px);line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}
-h1 span{color:var(--accent-2)}
-.lead{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34em}
-.btn{display:inline-block;padding:14px 24px;border-radius:999px;font-weight:600;text-decoration:none;margin:0 10px 10px 0}
-.btn.main{background:var(--accent);color:#fff}
-.btn.main:hover{background:#7c4df0}
-.btn.alt{border:1px solid var(--line);color:var(--text)}
-.btn.alt:hover{border-color:var(--accent)}
-.small{font-size:14px;color:var(--muted)}
-.phone{width:min(300px,78vw);height:auto;border-radius:28px;border:6px solid #221c2e;box-shadow:0 30px 80px #8b5cf640;display:block;margin:0 auto}
-h2{font-size:30px;margin:0 0 8px;letter-spacing:-.01em}
-section{padding:56px 0;border-top:1px solid var(--line)}
-.sub{color:var(--muted);margin:0 0 28px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
-.card h3{margin:0 0 6px;font-size:18px}
-.card p{margin:0;color:var(--muted);font-size:15px}
-.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.shots img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}
-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px}
-th{color:var(--muted);font-weight:600}
-tr:last-child td{border-bottom:0}
-td.r,th.r{text-align:right;white-space:nowrap}
-ol{padding-left:20px;color:var(--muted)}
-ol b{color:var(--text)}
-.note{background:var(--panel);border-left:3px solid var(--accent);padding:14px 18px;border-radius:8px;color:var(--muted);font-size:15px;margin-top:22px}
-footer{padding:36px 0 50px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
-@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:16px}.shots{grid-template-columns:repeat(2,1fr)}nav a{margin-left:12px}nav a.hide{display:none}}
+body{
+  margin:0;
+  background:
+    radial-gradient(900px 540px at 78% -8%, rgba(139,92,246,.24), transparent 62%),
+    radial-gradient(640px 440px at 8% 12%, rgba(99,102,241,.14), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent-2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+
+/* Sticky frosted nav */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(9,7,16,.76);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(43,34,66,.7);
+}
+header{display:flex;align-items:center;justify-content:space-between;height:66px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:20px;color:var(--text);letter-spacing:-.01em}
+.brand:hover{text-decoration:none}
+.brand img{width:34px;height:34px;border-radius:10px;box-shadow:0 6px 20px rgba(139,92,246,.45)}
+.ver{
+  font-size:12px;font-weight:700;color:var(--accent-2);
+  background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.38);
+  padding:2px 9px;border-radius:999px;letter-spacing:.02em;
+}
+nav{display:flex;align-items:center;gap:22px}
+nav a{color:var(--muted);font-size:14.5px;font-weight:500;transition:color .18s}
+nav a:hover{color:var(--text);text-decoration:none}
+nav .nav-cta{
+  background:var(--accent);color:#fff;padding:8px 16px;border-radius:999px;font-weight:600;
+  box-shadow:0 4px 18px rgba(139,92,246,.35);
+}
+nav .nav-cta:hover{background:#7c4df0;color:#fff}
+
+/* Hero */
+.hero{
+  display:grid;grid-template-columns:1.08fr .92fr;gap:44px;
+  align-items:center;padding:56px 0 72px;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;color:var(--accent-2);
+  background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);
+  padding:6px 13px;border-radius:999px;margin-bottom:18px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--winamp);box-shadow:0 0 10px var(--winamp)}
+h1{
+  font-size:clamp(36px,5.6vw,60px);line-height:1.05;margin:0 0 18px;
+  letter-spacing:-.03em;font-weight:800;
+}
+h1 span{
+  background:linear-gradient(120deg,#c4b5fd 0%,#8b5cf6 52%,#60a5fa 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.lead{font-size:18.5px;color:var(--muted);margin:0 0 28px;max-width:36em}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:13px 22px;border-radius:999px;font-weight:600;font-size:15px;
+  transition:transform .16s,background .16s,border-color .16s,box-shadow .16s;
+}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn.main{
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;
+  box-shadow:0 12px 30px rgba(139,92,246,.38);
+}
+.btn.main:hover{box-shadow:0 16px 36px rgba(139,92,246,.52)}
+.btn.alt{background:rgba(22,17,36,.85);border:1px solid var(--line-hi);color:var(--text)}
+.btn.alt:hover{border-color:var(--accent-2);background:var(--panel-hi)}
+.small{font-size:13.5px;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.pill{
+  font-size:12.5px;color:#d6cff0;background:rgba(255,255,255,.035);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+}
+
+/* Layered Hero Visual */
+.hero-stage{position:relative;display:flex;justify-content:center;align-items:center;padding:8px 0}
+.hero-glow{
+  position:absolute;inset:8% 4%;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.42),transparent 68%);
+  filter:blur(34px);z-index:0;pointer-events:none;
+}
+.phone{
+  position:relative;z-index:1;
+  width:min(295px,76vw);height:auto;
+  border-radius:30px;border:6px solid #241d36;
+  box-shadow:0 32px 80px rgba(0,0,0,.65),0 0 0 1px rgba(167,139,250,.22);
+  display:block;
+}
+
+/* Sections */
+section{padding:68px 0;border-top:1px solid rgba(43,34,66,.75)}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:30px}
+h2{font-size:clamp(26px,3.6vw,36px);margin:0 0 8px;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--muted);margin:0;max-width:44em;font-size:16px}
+
+/* Desktop interactive showcase */
+.toggle{
+  display:inline-flex;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:4px;gap:4px;
+}
+.toggle button{
+  appearance:none;border:0;background:transparent;color:var(--muted);
+  font:inherit;font-size:14px;font-weight:600;padding:8px 16px;border-radius:999px;cursor:pointer;
+  transition:background .18s,color .18s;
+}
+.toggle button.active{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.38)}
+.toggle button.active[data-mode="winamp"]{background:#16a34a;box-shadow:0 4px 14px rgba(34,197,94,.35)}
+.laptop{
+  background:linear-gradient(180deg,#201a30,#141020);
+  border:1px solid var(--line-hi);border-radius:20px;padding:14px 14px 18px;
+  box-shadow:0 36px 90px rgba(0,0,0,.6),0 0 60px rgba(139,92,246,.14);
+}
+.laptop-bar{display:flex;align-items:center;gap:7px;padding:0 4px 12px}
+.laptop-bar i{display:block;width:10px;height:10px;border-radius:50%;background:#32294a}
+.laptop-bar i:nth-child(1){background:#ef4444aa}
+.laptop-bar i:nth-child(2){background:#eab308aa}
+.laptop-bar i:nth-child(3){background:#22c55eaa}
+.laptop-bar span{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.laptop img{width:100%;height:auto;display:block;border-radius:11px;border:1px solid #2b2340}
+
+/* Feature grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.card{
+  background:linear-gradient(180deg,rgba(26,20,42,.92),rgba(19,15,31,.92));
+  border:1px solid var(--line);border-radius:var(--radius);padding:22px;
+  transition:border-color .18s,transform .18s;
+}
+.card:hover{border-color:var(--line-hi);transform:translateY(-2px)}
+.badge-ico{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;border-radius:11px;margin-bottom:13px;
+  background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);
+  color:var(--accent-2);font-weight:800;font-size:14px;
+}
+.card h3{margin:0 0 7px;font-size:18px;font-weight:700}
+.card p{margin:0;color:var(--muted);font-size:14.8px}
+.note{
+  background:rgba(22,17,36,.85);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:15px 18px;border-radius:12px;color:var(--muted);font-size:14.5px;margin-top:22px;
+}
+
+/* Mobile shots */
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.shot{
+  margin:0;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:10px;transition:transform .18s,border-color .18s;
+}
+.shot:hover{transform:translateY(-4px);border-color:var(--line-hi)}
+.shot img{width:100%;height:auto;border-radius:12px;display:block}
+.shot figcaption{text-align:center;font-size:13px;color:var(--muted);padding:9px 4px 2px}
+
+/* Downloads */
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.dl-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+  transition:border-color .18s,transform .18s;
+}
+.dl-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.dl-card.featured{
+  background:linear-gradient(160deg,rgba(139,92,246,.22),rgba(22,17,36,.95) 60%);
+  border-color:rgba(139,92,246,.55);
+}
+.dl-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dl-name{font-weight:700;font-size:17px}
+.dl-tag{font-size:12px;color:var(--accent-2);background:rgba(139,92,246,.15);padding:2px 8px;border-radius:999px}
+.dl-desc{font-size:13.5px;color:var(--muted);margin:4px 0 0}
+.dl-btn{
+  display:block;text-align:center;padding:10px 14px;border-radius:11px;
+  font-weight:600;font-size:14px;background:rgba(255,255,255,.06);
+  border:1px solid var(--line-hi);color:var(--text);transition:background .16s,border-color .16s;
+}
+.dl-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none}
+.dl-card.featured .dl-btn{background:var(--accent);border-color:var(--accent);color:#fff}
+.dl-card.featured .dl-btn:hover{background:#7c4df0}
+
+.install-box{
+  display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px;
+}
+.ibox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.ibox h3{margin:0 0 10px;font-size:17px}
+.ibox ol{margin:0;padding-left:20px;color:var(--muted);font-size:14.5px}
+.ibox ol b{color:var(--text)}
+.cmd{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#0c0916;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dcd3ff;
+  margin-top:8px;overflow-x:auto;
+}
+.cmd button{
+  flex:0 0 auto;background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.4);
+  color:#e9d5ff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;cursor:pointer;
+}
+.cmd button:hover{background:var(--accent);color:#fff}
+
+footer{
+  padding:38px 0 54px;border-top:1px solid rgba(43,34,66,.75);
+  color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;padding:34px 0 52px;gap:34px}
+  .shots{grid-template-columns:repeat(2,1fr)}
+  .install-box{grid-template-columns:1fr}
+  nav a.hide{display:none}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <a class="brand" href="#"><img src="logo.svg" alt="">Tein</a>
-  <nav>
-    <a class="hide" href="#funciones">Funciones</a>
-    <a class="hide" href="#disenos">Diseños</a>
-    <a href="#descargas">Descargas</a>
-    <a href="https://github.com/Maurezg7/Tein">GitHub</a>
-  </nav>
-</header>
-
-<div class="hero">
-  <div>
-    <h1>Tu música, <span>con el aspecto que quieras.</span></h1>
-    <p class="lead">Tein es un reproductor liviano hecho en Rust. Escucha tu biblioteca sin conexión, busca y descarga canciones, corrige portadas y cambia toda la app entre 69 diseños.</p>
-    <a class="btn main" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar para Android</a>
-    <a class="btn alt" href="#descargas">Windows, Linux y FreeBSD</a>
-    <p class="small">Gratis y de código abierto (MIT). APK de 21 MB para Android 8.0 a 15, ARM de 32 y 64 bits.</p>
+<div class="topbar">
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver">1.7.0</span></a>
+      <nav>
+        <a class="hide" href="#escritorio">PC</a>
+        <a class="hide" href="#funciones">Funciones</a>
+        <a class="hide" href="#disenos">Diseños</a>
+        <a href="https://github.com/Maurezg7/Tein">GitHub</a>
+        <a class="nav-cta" href="#descargas">Descargar</a>
+      </nav>
+    </header>
   </div>
-  <img class="phone" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor de Tein con la portada de fondo">
 </div>
 
+<div class="wrap">
+<div class="hero">
+  <div>
+    <div class="eyebrow"><span class="dot"></span> Tein 1.7.0 · Android, Windows, Linux y FreeBSD</div>
+    <h1>Tu música, <span>con el aspecto que quieras.</span></h1>
+    <p class="lead">Reproductor nativo hecho en Rust. Interfaz moderna para PC y notebook, espectro FFT real, skins <code>.wsz</code> de Winamp, letras <code>.lrc</code> sincronizadas, ecualizador de 10 bandas y descargas sin Electron.</p>
+    <div class="actions">
+      <a class="btn main" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar APK (Android)</a>
+      <a class="btn alt" href="#descargas">Windows, Linux y FreeBSD</a>
+    </div>
+    <p class="small">Gratis y código abierto (MIT). APK de 22 MB para Android 8.0 a 15 (ARM 32 y 64 bits).</p>
+    <div class="pills">
+      <span class="pill">Rust + Slint nativo</span>
+      <span class="pill">69 diseños + skins .wsz</span>
+      <span class="pill">EQ 10 bandas + preamp</span>
+      <span class="pill">Sin cuentas ni anuncios</span>
+    </div>
+  </div>
+  <div class="hero-stage">
+    <div class="hero-glow"></div>
+    <img class="phone" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor de Tein con portada desenfocada de fondo">
+  </div>
+</div>
+
+<section id="escritorio">
+  <div class="sec-head">
+    <div>
+      <h2>Nueva interfaz para PC y notebooks</h2>
+      <p class="sub">Barra lateral fija, dock inferior completo y panel derecho con Reproduciendo, Letras y Cola. Cambiá al instante entre diseño moderno y skin Winamp clásica.</p>
+    </div>
+    <div class="toggle" role="tablist" aria-label="Vista previa de escritorio">
+      <button type="button" class="active" data-mode="violeta" aria-selected="true">Violeta moderno</button>
+      <button type="button" data-mode="winamp" aria-selected="false">Winamp Clásico</button>
+    </div>
+  </div>
+  <div class="laptop">
+    <div class="laptop-bar">
+      <i></i><i></i><i></i>
+      <span id="desk-label">Tein 1.7.0 · Violeta moderno (Windows, Linux y FreeBSD)</span>
+    </div>
+    <img id="desk-img" src="img/pc-violeta.webp" width="1200" height="760" alt="Interfaz moderna de escritorio de Tein 1.7.0">
+  </div>
+</section>
+
 <section id="funciones">
-  <h2>Qué hace</h2>
-  <p class="sub">Todo lo de un reproductor de música, en una sola app.</p>
+  <div class="sec-head">
+    <div>
+      <h2>Todo lo que necesita tu música</h2>
+      <p class="sub">Pensado para escuchar sin conexión, personalizar al detalle y consumir poca memoria.</p>
+    </div>
+  </div>
   <div class="grid">
-    <div class="card"><h3>Biblioteca local</h3><p>Encuentra tus MP3, FLAC, OGG, M4A y WAV, y los ordena por canción, artista y álbum. Funciona sin Internet.</p></div>
-    <div class="card"><h3>Buscar y descargar</h3><p>Busca por nombre en YouTube, Spotify, Apple Music, SoundCloud y Audius, o pegá el enlace de una canción, álbum o playlist.</p></div>
-    <div class="card"><h3>Reproducción completa</h3><p>Cola, playlists, favoritos, selección múltiple para borrar varias canciones a la vez, aleatorio, repetir, ecualizador de cinco bandas y temporizador de apagado.</p></div>
-    <div class="card"><h3>Segundo plano</h3><p>En Android sigue sonando con la pantalla apagada, con controles en la notificación y en la pantalla de bloqueo.</p></div>
-    <div class="card"><h3>Portadas y datos</h3><p>Completa título, artista, álbum, año y portada, y te deja editarlos a mano.</p></div>
-    <div class="card"><h3>Liviano</h3><p>Sin Electron ni navegador embebido: código nativo en Rust con interfaz Slint.</p></div>
+    <div class="card">
+      <div class="badge-ico">FFT</div>
+      <h3>Winamp de verdad</h3>
+      <p>Espectro FFT en vivo con picos que caen, osciloscopio al tocar, display LCD con kbps/kHz, modo compacto Windowshade e importación de skins <code>.wsz</code>.</p>
+    </div>
+    <div class="card">
+      <div class="badge-ico">EQ</div>
+      <h3>Audio a medida</h3>
+      <p>Ecualizador de 10 bandas + preamp con gráfico de curva, crossfade entre temas, balance L/R, velocidad de reproducción y temporizador de apagado.</p>
+    </div>
+    <div class="card">
+      <div class="badge-ico">DL</div>
+      <h3>Buscar y descargar</h3>
+      <p>Buscá por nombre o enlace en YouTube, Spotify, Apple Music, SoundCloud y Audius, con historial propio y edición de metadatos y portadas.</p>
+    </div>
+    <div class="card">
+      <div class="badge-ico">LRC</div>
+      <h3>Letras y listas .m3u</h3>
+      <p>Letras sincronizadas desde archivos <code>.lrc</code> o tags embebidos, vista por carpetas, orden personalizable, selección múltiple e importar/exportar <code>.m3u</code>.</p>
+    </div>
+    <div class="card">
+      <div class="badge-ico">BG</div>
+      <h3>Segundo plano y widget</h3>
+      <p>En Android sigue sonando con la pantalla apagada, controles en notificación/pantalla bloqueada y widget en la pantalla de inicio.</p>
+    </div>
+    <div class="card">
+      <div class="badge-ico">RS</div>
+      <h3>Liviano y nativo</h3>
+      <p>Sin Electron ni navegador embebido: binario nativo en Rust con Rodio, Lofty y Slint. Funciona sin Internet con tus MP3, FLAC, OGG, M4A y WAV.</p>
+    </div>
   </div>
   <div class="note">Spotify y Apple Music se usan solo para leer título, artista y portada; el audio se baja de la coincidencia en YouTube. Tein no extrae audio con DRM. Descargá únicamente contenido que tengas permiso de guardar.</div>
 </section>
 
 <section id="disenos">
-  <h2>69 diseños</h2>
-  <p class="sub">Temas de color y skins completas al estilo Winamp: cambian marcos, botones, barras y la pantalla tipo LCD.</p>
+  <div class="sec-head">
+    <div>
+      <h2>69 diseños integrados + skins .wsz</h2>
+      <p class="sub">Temas de color limpio, estética Frutiger, juegos, retro y skins estilo Winamp. Además podés importar tus propios archivos <code>.wsz</code>.</p>
+    </div>
+  </div>
   <div class="shots">
-    <img loading="lazy" src="img/biblioteca.webp" width="540" height="1065" alt="Biblioteca">
-    <img loading="lazy" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor">
-    <img loading="lazy" src="img/disenos.webp" width="540" height="1065" alt="Selector de diseños">
-    <img loading="lazy" src="img/skin.webp" width="540" height="1065" alt="Skin estilo Winamp">
+    <figure class="shot">
+      <img loading="lazy" src="img/biblioteca.webp" width="540" height="1065" alt="Biblioteca">
+      <figcaption>Biblioteca y carpetas</figcaption>
+    </figure>
+    <figure class="shot">
+      <img loading="lazy" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor">
+      <figcaption>Portada dinámica</figcaption>
+    </figure>
+    <figure class="shot">
+      <img loading="lazy" src="img/disenos.webp" width="540" height="1065" alt="Selector de diseños">
+      <figcaption>Grilla de 69 diseños</figcaption>
+    </figure>
+    <figure class="shot">
+      <img loading="lazy" src="img/skin.webp" width="540" height="1065" alt="Skin estilo Winamp">
+      <figcaption>Skins estilo Winamp</figcaption>
+    </figure>
   </div>
 </section>
 
 <section id="descargas">
-  <h2>Descargas</h2>
-  <p class="sub">Elegí tu sistema. Todas son gratuitas.</p>
-  <table>
-    <tr><th>Sistema</th><th>Archivo</th><th class="r">Versión</th></tr>
-    <tr><td>Android</td><td><a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Tein.apk</a></td><td class="r">Última</td></tr>
-    <tr><td>Windows (64 bits)</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">ZIP portátil</a></td><td class="r">1.7.0</td></tr>
-    <tr><td>Debian / Ubuntu</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Paquete DEB</a></td><td class="r">1.7.0</td></tr>
-    <tr><td>Fedora</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Paquete RPM</a></td><td class="r">1.7.0</td></tr>
-    <tr><td>Arch Linux</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Paquete para pacman</a></td><td class="r">1.7.0</td></tr>
-    <tr><td>Void Linux (glibc)</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Paquete XBPS</a></td><td class="r">1.7.0</td></tr>
-    <tr><td>FreeBSD 14 (64 bits)</td><td><a href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">Binario tar.xz</a></td><td class="r">1.7.0</td></tr>
-  </table>
-  <p class="small" style="margin-top:14px">Comprobá los paquetes de PC con los <a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">Releases</a>.</p>
+  <div class="sec-head">
+    <div>
+      <h2>Descargas · Tein 1.7.0</h2>
+      <p class="sub">Elegí tu sistema. Todos los paquetes son gratuitos y sin instaladores ocultos.</p>
+    </div>
+  </div>
 
-  <h2 style="margin-top:44px;font-size:22px">Instalar en Android</h2>
-  <ol>
-    <li><b>Descargá</b> el APK desde el botón de arriba.</li>
-    <li><b>Abrilo</b> y permití instalar apps desde tu navegador si Android lo pide.</li>
-    <li><b>Dale permiso</b> de música y notificaciones al abrir Tein.</li>
-  </ol>
-  <p class="small">El ejecutable de Windows no tiene firma digital, así que Windows puede mostrar un aviso al abrirlo.</p>
+  <div class="dl-grid">
+    <div class="dl-card featured">
+      <div>
+        <div class="dl-top"><span class="dl-name">Android</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">ARM64 + ARM32 · Android 8.0 a 15 · con widget</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar Tein.apk</a>
+    </div>
+    <div class="dl-card">
+      <div>
+        <div class="dl-top"><span class="dl-name">Windows x64</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">ZIP portátil · descomprimí y ejecutá Tein.exe</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">Descargar ZIP</a>
+    </div>
+    <div class="dl-card">
+      <div>
+        <div class="dl-top"><span class="dl-name">Debian / Ubuntu</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">Paquete <code>.deb</code> para amd64</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Descargar DEB</a>
+    </div>
+    <div class="dl-card">
+      <div>
+        <div class="dl-top"><span class="dl-name">Fedora</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">Paquete <code>.rpm</code> para x86_64</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Descargar RPM</a>
+    </div>
+    <div class="dl-card">
+      <div>
+        <div class="dl-top"><span class="dl-name">Arch Linux</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">Paquete <code>.pkg.tar.zst</code> para pacman</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Descargar pkg.tar.zst</a>
+    </div>
+    <div class="dl-card">
+      <div>
+        <div class="dl-top"><span class="dl-name">Void Linux</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">Paquete <code>.xbps</code> para x86_64 (glibc)</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Descargar XBPS</a>
+    </div>
+    <div class="dl-card">
+      <div>
+        <div class="dl-top"><span class="dl-name">FreeBSD 14</span><span class="dl-tag">1.7.0</span></div>
+        <p class="dl-desc">Binario precompilado <code>tar.xz</code> x86-64</p>
+      </div>
+      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">Descargar tar.xz</a>
+    </div>
+  </div>
+
+  <p class="small" style="margin-top:16px">Verificá la integridad de los paquetes de PC con los <a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">GitHub Releases</a>.</p>
+
+  <div class="install-box">
+    <div class="ibox">
+      <h3>Instalar en Android</h3>
+      <ol>
+        <li><b>Descargá</b> <code>Tein.apk</code> desde la tarjeta de arriba.</li>
+        <li><b>Abrilo</b> y permití instalar apps desde tu navegador si Android lo pide.</li>
+        <li><b>Dale permiso</b> de música y notificaciones al abrir Tein.</li>
+      </ol>
+      <p class="small" style="margin:12px 0 0">En Windows el ejecutable no tiene firma digital, así que SmartScreen puede mostrar un aviso la primera vez.</p>
+    </div>
+    <div class="ibox">
+      <h3>Instalar rápido en Linux</h3>
+      <div class="cmd"><span>sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst</span><button type="button" data-copy="sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst">Copiar</button></div>
+      <div class="cmd"><span>sudo apt install ./tein_1.7.0-1_amd64.deb</span><button type="button" data-copy="sudo apt install ./tein_1.7.0-1_amd64.deb">Copiar</button></div>
+      <div class="cmd"><span>sudo dnf install ./tein-1.7.0-1.x86_64.rpm</span><button type="button" data-copy="sudo dnf install ./tein-1.7.0-1.x86_64.rpm">Copiar</button></div>
+    </div>
+  </div>
 </section>
 
 <footer>
-  Tein es software libre bajo licencia MIT. <a href="https://github.com/Maurezg7/Tein">Código fuente</a> · <a href="https://github.com/Maurezg7/Tein/issues">Reportar un problema</a><br>
-  Los diseños están inspirados en estilos conocidos y no usan personajes, logos ni material de terceros.
+  <div>Tein es software libre bajo licencia MIT. <a href="https://github.com/Maurezg7/Tein">Código fuente</a> · <a href="https://github.com/Maurezg7/Tein/issues">Reportar un problema</a></div>
+  <div>Los diseños no usan personajes, logos ni material protegido de terceros.</div>
 </footer>
 </div>
+
+<script>
+const img = document.getElementById('desk-img');
+const lbl = document.getElementById('desk-label');
+document.querySelectorAll('.toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.toggle button').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
+    if (btn.dataset.mode === 'winamp') {
+      img.src = 'img/pc-winamp.webp';
+      lbl.textContent = 'Tein 1.7.0 · Winamp Clásico (Windows, Linux y FreeBSD)';
+    } else {
+      img.src = 'img/pc-violeta.webp';
+      lbl.textContent = 'Tein 1.7.0 · Violeta moderno (Windows, Linux y FreeBSD)';
+    }
+  });
+});
+document.querySelectorAll('[data-copy]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    navigator.clipboard?.writeText(btn.dataset.copy).then(() => {
+      const old = btn.textContent;
+      btn.textContent = 'Copiado';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  });
+});
+</script>
 </body>
 </html>
