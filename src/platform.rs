@@ -14,6 +14,7 @@ pub const ACTION_PARK: i32 = 6;
 pub const ACTION_RESCAN: i32 = 10;
 pub const ACTION_FOLDER: i32 = 11;
 pub const ACTION_IMAGE: i32 = 12;
+pub const ACTION_FILE: i32 = 13;
 
 #[cfg(not(target_os = "android"))]
 pub fn now_playing(_title: &str, _artist: &str, _playing: bool, _pos: i64, _duration: i64) {}
@@ -35,7 +36,7 @@ pub fn open_soundcloud(url: &str) -> bool {
 #[path = "desktop_picker.rs"]
 mod picker;
 #[cfg(not(target_os = "android"))]
-pub use picker::{pick_folder, pick_image, poll_action, take_picked};
+pub use picker::{pick_file, pick_folder, pick_image, poll_action, take_file, take_picked};
 
 /// Root and app-owned folder of the removable SD card, if one is mounted.
 #[cfg(not(target_os = "android"))]
@@ -173,8 +174,16 @@ mod android {
         call_void("pickImage")
     }
 
+    pub fn pick_file() -> bool {
+        call_void("pickFile")
+    }
+
     pub fn take_picked(image: bool) -> String {
         call_string(if image { "takeImage" } else { "takeFolder" })
+    }
+
+    pub fn take_file() -> String {
+        call_string("takeFile")
     }
 
     pub fn sd_card() -> Option<(String, String)> {
@@ -193,8 +202,8 @@ mod android {
 
 #[cfg(target_os = "android")]
 pub use android::{
-    ask_write_all, can_write_all, init_bridge, now_playing, open_soundcloud, pick_folder,
-    pick_image, poll_action, sd_card, take_picked,
+    ask_write_all, can_write_all, init_bridge, now_playing, open_soundcloud, pick_file,
+    pick_folder, pick_image, poll_action, sd_card, take_file, take_picked,
 };
 
 #[cfg(test)]

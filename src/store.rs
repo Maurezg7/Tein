@@ -9,11 +9,21 @@ pub struct Playlist {
     pub paths: Vec<String>,
 }
 
+fn default_one() -> f32 {
+    1.0
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
     pub volume: f32,
     pub shuffle: bool,
     pub repeat: u8,
+    #[serde(default = "default_one")]
+    pub speed: f32,
+    #[serde(default)]
+    pub balance: f32,
+    #[serde(default)]
+    pub crossfade: u8,
 }
 
 impl Default for Settings {
@@ -22,6 +32,9 @@ impl Default for Settings {
             volume: 1.0,
             shuffle: false,
             repeat: 0,
+            speed: 1.0,
+            balance: 0.0,
+            crossfade: 0,
         }
     }
 }
@@ -33,8 +46,43 @@ pub struct Prefs {
     pub theme: i32,
     #[serde(default)]
     pub download_dir: Option<String>,
+    /// Stored as Vec for forward/backward compatibility between 5-band and 10-band EQ.
     #[serde(default)]
-    pub eq: [f32; 5],
+    pub eq: Vec<f32>,
+    #[serde(default)]
+    pub preamp: f32,
+    #[serde(default)]
+    pub sort_mode: i32,
+    #[serde(default)]
+    pub wsz_skin: Option<String>,
+    #[serde(default)]
+    pub vis_mode: i32,
+    #[serde(default)]
+    pub time_remaining: bool,
+    #[serde(default)]
+    pub windowshade: bool,
+}
+
+impl Prefs {
+    pub fn eq_bands(&self) -> [f32; crate::eq::BANDS] {
+        let mut out = [0.0; crate::eq::BANDS];
+        if self.eq.len() == crate::eq::BANDS {
+            out.copy_from_slice(&self.eq);
+        } else if self.eq.len() == 5 {
+            // Migrate old 5-band (60, 230, 910, 3600, 12000 Hz) to 10-band.
+            out[0] = self.eq[0];
+            out[1] = (self.eq[0] + self.eq[1]) * 0.5;
+            out[2] = self.eq[1];
+            out[3] = (self.eq[1] + self.eq[2]) * 0.5;
+            out[4] = self.eq[2];
+            out[5] = self.eq[3];
+            out[6] = (self.eq[3] + self.eq[4]) * 0.5;
+            out[7] = self.eq[4];
+            out[8] = self.eq[4];
+            out[9] = self.eq[4];
+        }
+        out
+    }
 }
 
 pub fn load_prefs() -> Prefs {

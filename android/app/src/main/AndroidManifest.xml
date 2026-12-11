@@ -37,5 +37,20 @@
             android:name=".PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <receiver
+            android:name=".TeinWidget"
+            android:exported="true"
+            android:label="Tein">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.tein.app.WIDGET_PREV" />
+                <action android:name="com.tein.app.WIDGET_TOGGLE" />
+                <action android:name="com.tein.app.WIDGET_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tein_widget_info" />
+        </receiver>
     </application>
 </manifest>

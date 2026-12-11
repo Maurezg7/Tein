@@ -12,14 +12,14 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 <a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">
   <img src="https://img.shields.io/badge/Descargar%20APK-Android-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" height="48">
 </a>
-<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.6.2">Descargar para PC</a> · <a href="https://maurezg7.github.io/Tein/">Sitio web</a>
+<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.7.0">Descargar para PC</a> · <a href="https://maurezg7.github.io/Tein/">Sitio web</a>
 
 <br><br>
 
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8.0%20a%2015-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Slint](https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square)
-![APK](https://img.shields.io/badge/APK_universal-21.44%20MB-8b5cf6?style=flat-square)
+![APK](https://img.shields.io/badge/APK_universal-22.33%20MB-8b5cf6?style=flat-square)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-a78bfa?style=flat-square)
 
 </div>
@@ -63,8 +63,10 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 - Segundo plano con controles en la notificación y la pantalla de bloqueo. En Android 10 o superior, expandí el control multimedia y arrastrá la barra para saltar a otro segundo (la presentación depende del teléfono).
 - Controles de auriculares y pausa al desconectarlos
 - Si otra app reproduce audio o video, Tein se pausa, espera y retoma sola desde el mismo segundo cuando la otra termina
-- **Ecualizador** de 5 bandas con presets (Graves, Agudos, Rock, Pop, Voz, Electrónica) y ajuste manual
-- **69 diseños en Ajustes**, en una grilla con vista previa de cada uno. De ellos, **40 son skins completas** al estilo Winamp: cambian los paneles, botones, biseles y barras de navegación, además del color de fondo. Los fondos son lisos, sin figuras; en los demás diseños los botones y portadas tienen relieve y sombra. El mini reproductor tiene display LCD y espectro animado. Comparten la navegación de Tein: no importan archivos `.wsz`.
+- **Ecualizador** de 10 bandas + preamp con gráfico en vivo, 10 presets (incluyendo Winamp Full), velocidad de reproducción, balance L/R y crossfade
+- **Visualizador real** conectado al audio (espectro FFT con picos que caen y osciloscopio al tocarlo), display LCD con `kbps`/`kHz`, `STEREO/MONO`, marquesina, tiempo restante y modo compacto Windowshade
+- **Letras sincronizadas** (`.lrc` o embebidas), orden y vista por carpetas, importar/exportar listas `.m3u` y **widget en pantalla de inicio** (Android)
+- **69 diseños en Ajustes** + **importación de skins `.wsz` de Winamp** (extrae paleta, LCD y colores del visualizador). En PC y notebooks tiene interfaz moderna con barra lateral, barra inferior de reproducción y panel lateral de Reproduciendo / Letras / Cola.
   - Colores: Violeta, Océano, Esmeralda, Atardecer, Rosa y Negro puro
   - Estilo Winamp: Winamp Clásico, Winamp Bento, Amp Matrix, Amp Neón, Amp Lava y Amp Hielo (bordes rectos y colores fosforescentes)
   - Inspirados en skins del [Winamp Skin Museum](https://skins.webamp.org/): Amp Circuito, Amp Búnker, Amp 8-bit, Amp Terminal, Amp Infierno, Amp Glow, Amp Denim, Amp Biomecánico, Amp Refresco, Amp Aventura y Amp Acero
@@ -116,7 +118,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- **Peso de descarga:** el APK firmado de **1.6.2 pesa 21,44 MB** (21.435.767 bytes; 20,44 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.7.0 pesa 22,33 MB** (22.328.913 bytes; 21,29 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 
@@ -145,15 +147,15 @@ En Android 11 o superior, si Android impide editar o borrar un archivo de otra a
 
 ## Instalación en PC
 
-La [edición de escritorio 1.6.2](https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.6.2) es para **PC Intel/AMD de 64 bits**. Usá el paquete de tu sistema; no necesitás Rust.
+La [edición de escritorio 1.7.0](https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.7.0) es para **PC Intel/AMD de 64 bits**. Usá el paquete de tu sistema; no necesitás Rust.
 
 | Sistema | Descarga | Desde la carpeta de descarga |
 |---|---|---|
-| Windows 10/11 x64 | [ZIP portátil](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/Tein-1.6.2-windows-x64.zip) | Extraé el ZIP y abrí **Tein.exe**. No requiere administrador; no tiene firma Authenticode. |
-| Debian 12 o posterior | [.deb](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein_1.6.2-1_amd64.deb) | `sudo apt install ./tein_1.6.2-1_amd64.deb` |
-| Fedora | [.rpm](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein-1.6.2-1.x86_64.rpm) | `sudo dnf install ./tein-1.6.2-1.x86_64.rpm` |
-| Arch Linux | [.pkg.tar.zst](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein-1.6.2-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./tein-1.6.2-1-x86_64.pkg.tar.zst` |
-| Void Linux **glibc** | [.xbps](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.6.2/tein-1.6.2_1.x86_64.xbps) | `xbps-rindex -a ./tein-1.6.2_1.x86_64.xbps` y luego `sudo xbps-install --repository="$PWD" tein` |
+| Windows 10/11 x64 | [ZIP portátil](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip) | Extraé el ZIP y abrí **Tein.exe**. No requiere administrador; no tiene firma Authenticode. |
+| Debian 12 o posterior | [.deb](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb) | `sudo apt install ./tein_1.7.0-1_amd64.deb` |
+| Fedora | [.rpm](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm) | `sudo dnf install ./tein-1.7.0-1.x86_64.rpm` |
+| Arch Linux | [.pkg.tar.zst](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst` |
+| Void Linux **glibc** | [.xbps](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps) | `xbps-rindex -a ./tein-1.7.0_1.x86_64.xbps` y luego `sudo xbps-install --repository="$PWD" tein` |
 
 **Primer uso:** Tein escanea la carpeta Música de tu cuenta (en Linux respeta `XDG_MUSIC_DIR`) y la carpeta elegida en **Ajustes → Cambiar carpeta**. Incluye el reproductor, las listas, el buscador, las descargas, el ecualizador y las skins de Android. En Linux aparece en el menú de aplicaciones y también se abre con `tein`. Los controles de notificación y de pantalla bloqueada de Android no se trasladan al escritorio.
 
