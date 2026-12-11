@@ -163,12 +163,12 @@ Los paquetes de Linux necesitan una sesión gráfica y una salida de audio ALSA 
 
 ## Instalación en FreeBSD
 
-Hay un [binario para FreeBSD 14 x86-64](https://github.com/Maurezg7/Tein/releases/tag/bsd-v1.6.2). Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real.
+Hay un [binario para FreeBSD 14 x86-64](https://github.com/Maurezg7/Tein/releases/tag/bsd-v1.7.0). Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real.
 
 ```sh
 pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender
-tar -xf tein-1.6.2-freebsd-x86_64.tar.xz
-./tein-1.6.2-freebsd-x86_64/tein
+tar -xf tein-1.7.0-freebsd-x86_64.tar.xz
+./tein-1.7.0-freebsd-x86_64/tein
 ```
 
 OpenBSD y NetBSD no tienen binario; hay que compilar desde el código con `cargo build --release --bin tein-desktop` y no están probados.
