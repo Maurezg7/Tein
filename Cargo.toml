@@ -1,13 +1,13 @@
 [package]
 name = "tein"
-version = "1.6.1"
+version = "1.6.2"
 edition = "2024"
 description = "Reproductor de música para Android, Windows y Linux hecho en Rust"
 license = "MIT"
 
 # Android build number: raise it with every release.
 [package.metadata.android]
-version_code = 11
+version_code = 12
 
 [lib]
 crate-type = ["cdylib", "rlib"]

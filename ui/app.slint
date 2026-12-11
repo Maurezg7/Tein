@@ -2,7 +2,7 @@ import { ListView, Spinner } from "std-widgets.slint";
 import { Palette, Icons } from "theme.slint";
 import { Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, SearchField, EqBars } from "widgets.slint";
 
-export struct TrackItem { title: string, subtitle: string, trailing: string, playing: bool, art: image, has-art: bool }
+export struct TrackItem { title: string, subtitle: string, trailing: string, playing: bool, art: image, has-art: bool, selected: bool }
 export struct GroupItem { name: string, info: string, art: image, has-art: bool }
 export struct OnlineItem { title: string, subtitle: string, state: int, art: image, has-art: bool, soundcloud: bool }
 export struct DownloadItem { title: string, status: string, progress: float, state: int }
@@ -22,6 +22,13 @@ export global State {
     callback lib-view-changed(int);
     callback track-clicked(int);
     callback track-menu(int);
+    in property <bool> selecting;
+    in property <int> selected-count;
+    callback track-held(int);
+    callback select-all();
+    callback select-cancel();
+    callback enqueue-selected();
+    callback delete-selected();
     callback group-clicked(int);
     callback group-menu(int);
     callback current-group-menu();
@@ -203,7 +210,52 @@ component LibraryPage inherits VerticalLayout {
     property <bool> in-group: State.group-title != "";
     property <bool> showing-tracks: State.lib-view == 0 || in-group;
     property <length> pad: wide ? 24px : 16px;
-    if !root.in-group: PageTitle {
+    if State.selecting: HorizontalLayout {
+        height: 64px;
+        padding-left: root.pad - 8px;
+        padding-right: root.pad - 8px;
+        spacing: 4px;
+        IconButton {
+            icon: Icons.close;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Cancelar selección";
+            clicked => { State.select-cancel(); }
+        }
+        Text {
+            text: State.selected-count == 1 ? "1 seleccionada" : State.selected-count + " seleccionadas";
+            color: Palette.text;
+            font-size: 18px;
+            font-weight: 700;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        IconButton {
+            icon: Icons.select-all;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Seleccionar todas";
+            clicked => { State.select-all(); }
+        }
+        IconButton {
+            icon: Icons.queue;
+            tint: State.selected-count > 0 ? Palette.text : Palette.muted;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Añadir selección a la cola";
+            clicked => { State.enqueue-selected(); }
+        }
+        IconButton {
+            icon: Icons.delete;
+            tint: State.selected-count > 0 ? Palette.text : Palette.muted;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Eliminar selección";
+            clicked => { State.delete-selected(); }
+        }
+    }
+    if !root.in-group && !State.selecting: PageTitle {
         title: "Biblioteca";
         logo: !root.wide;
         pad: root.pad;
@@ -366,8 +418,12 @@ component LibraryPage inherits VerticalLayout {
             art: item.art;
             has-art: item.has-art;
             side-padding: root.pad;
+            holdable: true;
+            selecting: State.selecting;
+            selected: item.selected;
             clicked => { State.track-clicked(i); }
             more => { State.track-menu(i); }
+            held => { State.track-held(i); }
         }
     }
     if !root.showing-tracks && State.groups.length == 0: EmptyState {
