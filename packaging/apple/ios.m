@@ -6,25 +6,26 @@
 #include <math.h>
 
 extern void tein_command(int64_t action);
-extern void tein_selected(bool image, const char *path);
+extern void tein_selected(int kind, const char *path);
 
 @interface TeinPicker : NSObject <UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
-@property(nonatomic) BOOL image;
+@property(nonatomic) int kind; // 0 = folder, 1 = image, 2 = file (.wsz / .m3u)
 @end
 static TeinPicker *pickerDelegate;
 
 @implementation TeinPicker
 - (void)finish:(NSURL *)url {
     if (pickerDelegate != self) return;
-    tein_selected(self.image, url.fileSystemRepresentation);
+    tein_selected(self.kind, url.fileSystemRepresentation);
     pickerDelegate = nil;
 }
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller { [self finish:nil]; }
 - (void)presentationControllerDidDismiss:(UIPresentationController *)controller { [self finish:nil]; }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSURL *url = urls.firstObject;
-    if (!self.image || !url) { [self finish:url]; return; }
-    // The Rust image editor deletes its input: always pass a private copy.
+    if (self.kind == 0 || !url) { [self finish:url]; return; }
+    // Copy images and imported files (.wsz/.m3u) into a private temporary location while scoped access is active.
+    int kind = self.kind;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         BOOL scoped = [url startAccessingSecurityScopedResource];
         __block NSURL *copy = nil;
@@ -33,8 +34,17 @@ static TeinPicker *pickerDelegate;
             NSNumber *regular, *size;
             if (![source getResourceValue:&regular forKey:NSURLIsRegularFileKey error:nil] || !regular.boolValue ||
                 ![source getResourceValue:&size forKey:NSURLFileSizeKey error:nil] || size.unsignedLongLongValue > 32ULL * 1024 * 1024) return;
-            NSURL *dst = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
-            if ([[NSFileManager defaultManager] copyItemAtURL:source toURL:dst error:nil]) copy = dst;
+            NSFileManager *fm = [NSFileManager defaultManager];
+            NSURL *dst;
+            if (kind == 2) {
+                NSURL *dir = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+                [fm createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:nil];
+                NSString *name = source.lastPathComponent.length ? source.lastPathComponent : @"picked-file";
+                dst = [dir URLByAppendingPathComponent:name];
+            } else {
+                dst = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
+            }
+            if ([fm copyItemAtURL:source toURL:dst error:nil]) copy = dst;
         }];
         if (scoped) [url stopAccessingSecurityScopedResource];
         dispatch_async(dispatch_get_main_queue(), ^{ [self finish:copy]; });
@@ -42,7 +52,7 @@ static TeinPicker *pickerDelegate;
 }
 @end
 
-bool tein_ios_pick(bool image) {
+bool tein_ios_pick(int kind) {
     if (!NSThread.isMainThread || pickerDelegate) return false;
     UIViewController *root = nil;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -51,11 +61,12 @@ bool tein_ios_pick(bool image) {
             if (window.isKeyWindow) root = window.rootViewController;
     }
     if (!root || root.presentedViewController) return false;
+    NSArray<UTType *> *types = kind == 1 ? @[UTTypeImage] : (kind == 2 ? @[UTTypeItem] : @[UTTypeFolder]);
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
-        initForOpeningContentTypes:@[image ? UTTypeImage : UTTypeFolder] asCopy:NO];
-    if (!image) picker.directoryURL = [[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+        initForOpeningContentTypes:types asCopy:NO];
+    if (kind == 0) picker.directoryURL = [[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     pickerDelegate = [TeinPicker new];
-    pickerDelegate.image = image;
+    pickerDelegate.kind = kind;
     picker.delegate = pickerDelegate;
     picker.presentationController.delegate = pickerDelegate;
     [root presentViewController:picker animated:YES completion:nil];
