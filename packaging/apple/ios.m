@@ -32,7 +32,10 @@ static TeinPicker *pickerDelegate;
         NSString *filePath = url.URLByStandardizingPath.URLByResolvingSymlinksInPath.path;
         if (docsPath.length && filePath.length &&
             ([filePath isEqualToString:docsPath] || [filePath hasPrefix:[docsPath stringByAppendingString:@"/"]])) {
-            [self finish:url];
+            NSNumber *regular = nil, *size = nil;
+            BOOL ok = [url getResourceValue:&regular forKey:NSURLIsRegularFileKey error:nil] && regular.boolValue &&
+                      [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil] && size.unsignedLongLongValue <= 32ULL * 1024 * 1024;
+            [self finish:ok ? url : nil];
             return;
         }
     }
