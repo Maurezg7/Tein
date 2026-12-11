@@ -2446,16 +2446,16 @@ component DesktopRightPanel inherits Rectangle {
             alignment: start;
             Rectangle {
                 vertical-stretch: 1;
-                min-height: 96px;
-                max-height: 248px;
+                min-height: 104px;
+                max-height: 236px;
                 Cover {
-                    width: min(parent.width, parent.height);
-                    height: min(parent.width, parent.height);
+                    width: max(80px, min(parent.width - 20px, parent.height - 12px));
+                    height: self.width;
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     source: State.now-cover;
                     has-image: State.has-cover;
-                    border-radius: 16px * Palette.round;
+                    border-radius: 14px * Palette.round;
                 }
                 TouchArea {
                     mouse-cursor: pointer;
