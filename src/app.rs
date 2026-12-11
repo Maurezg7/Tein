@@ -1801,6 +1801,19 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                     Err(e) => toast(ui, core, format!("No se pudo importar .m3u: {e}")),
                 },
             }
+            #[cfg(target_os = "ios")]
+            {
+                let import_root = std::env::temp_dir().join("tein-import");
+                if p.starts_with(&import_root) {
+                    if let Some(parent) = p.parent() {
+                        if parent.starts_with(&import_root) && parent != import_root {
+                            let _ = std::fs::remove_dir_all(parent);
+                        } else {
+                            let _ = std::fs::remove_file(p);
+                        }
+                    }
+                }
+            }
         }
         Event::Changed(snap) => {
             let changed_track =

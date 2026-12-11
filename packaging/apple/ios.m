@@ -24,7 +24,19 @@ static TeinPicker *pickerDelegate;
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSURL *url = urls.firstObject;
     if (self.kind == 0 || !url) { [self finish:url]; return; }
-    // Copy images and imported files (.wsz/.m3u) into a private temporary location while scoped access is active.
+    if (self.kind == 2) {
+        // Keep the original path when the file already lives inside the app's Documents directory
+        // so relative .m3u entries resolve against the real library folder without making a temp copy.
+        NSURL *docs = [[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+        NSString *docsPath = docs.URLByStandardizingPath.URLByResolvingSymlinksInPath.path;
+        NSString *filePath = url.URLByStandardizingPath.URLByResolvingSymlinksInPath.path;
+        if (docsPath.length && filePath.length &&
+            ([filePath isEqualToString:docsPath] || [filePath hasPrefix:[docsPath stringByAppendingString:@"/"]])) {
+            [self finish:url];
+            return;
+        }
+    }
+    // Copy images and external imported files (.wsz/.m3u) into a private temporary location while scoped access is active.
     int kind = self.kind;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         BOOL scoped = [url startAccessingSecurityScopedResource];
@@ -37,7 +49,8 @@ static TeinPicker *pickerDelegate;
             NSFileManager *fm = [NSFileManager defaultManager];
             NSURL *dst;
             if (kind == 2) {
-                NSURL *dir = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+                NSURL *root = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:@"tein-import" isDirectory:YES];
+                NSURL *dir = [root URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
                 [fm createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:nil];
                 NSString *name = source.lastPathComponent.length ? source.lastPathComponent : @"picked-file";
                 dst = [dir URLByAppendingPathComponent:name];
