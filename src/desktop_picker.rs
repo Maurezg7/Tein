@@ -1,4 +1,4 @@
-use super::{ACTION_FOLDER, ACTION_IMAGE};
+use super::{ACTION_FILE, ACTION_FOLDER, ACTION_IMAGE};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -16,20 +16,37 @@ enum Dialog {
 
 static DIALOG: Mutex<Dialog> = Mutex::new(Dialog::Idle);
 
+#[derive(Clone, Copy)]
+enum Mode {
+    Folder,
+    Image,
+    File,
+}
+
 #[cfg(not(any(windows, target_os = "macos")))]
-fn dialog(image: bool) -> std::io::Result<impl FnOnce() -> Option<PathBuf>> {
+fn dialog(mode: Mode) -> std::io::Result<impl FnOnce() -> Option<PathBuf>> {
     use std::os::unix::ffi::OsStringExt;
     use std::process::{Command, Stdio};
     let mut cmd = Command::new("zenity");
     cmd.arg("--file-selection");
-    if image {
-        cmd.args([
-            "--title=Elegir portada",
-            "--file-filter=Imágenes | *.jpg *.jpeg *.png *.webp *.gif",
-            "--file-filter=*",
-        ]);
-    } else {
-        cmd.args(["--directory", "--title=Carpeta de descargas"]);
+    match mode {
+        Mode::Image => {
+            cmd.args([
+                "--title=Elegir portada",
+                "--file-filter=Imágenes | *.jpg *.jpeg *.png *.webp *.gif",
+                "--file-filter=*",
+            ]);
+        }
+        Mode::Folder => {
+            cmd.args(["--directory", "--title=Carpeta de descargas"]);
+        }
+        Mode::File => {
+            cmd.args([
+                "--title=Elegir archivo (.wsz o .m3u)",
+                "--file-filter=Skins y listas | *.wsz *.zip *.m3u *.m3u8",
+                "--file-filter=*",
+            ]);
+        }
     }
     let child = cmd.stdout(Stdio::piped()).spawn()?;
     Ok(move || {
@@ -46,33 +63,41 @@ fn dialog(image: bool) -> std::io::Result<impl FnOnce() -> Option<PathBuf>> {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-fn dialog(image: bool) -> std::io::Result<impl FnOnce() -> Option<PathBuf>> {
+fn dialog(mode: Mode) -> std::io::Result<impl FnOnce() -> Option<PathBuf>> {
     Ok(move || {
         let picker = rfd::FileDialog::new();
-        if image {
-            picker
+        match mode {
+            Mode::Image => picker
                 .set_title("Elegir portada")
                 .add_filter("Imágenes", &["jpg", "jpeg", "png", "webp", "gif"])
-                .pick_file()
-        } else {
-            picker.set_title("Carpeta de descargas").pick_folder()
+                .pick_file(),
+            Mode::Folder => picker.set_title("Carpeta de descargas").pick_folder(),
+            Mode::File => picker
+                .set_title("Elegir archivo (.wsz o .m3u)")
+                .add_filter("Skins y listas", &["wsz", "zip", "m3u", "m3u8"])
+                .pick_file(),
         }
     })
 }
 
-fn pick(image: bool) -> bool {
+fn pick(mode: Mode) -> bool {
     let mut state = DIALOG.lock().unwrap_or_else(|e| e.into_inner());
     if !matches!(*state, Dialog::Idle) {
         return false;
     }
-    let Ok(run) = dialog(image) else {
+    let Ok(run) = dialog(mode) else {
         return false;
     };
     *state = Dialog::Open;
+    let action = match mode {
+        Mode::Image => ACTION_IMAGE,
+        Mode::Folder => ACTION_FOLDER,
+        Mode::File => ACTION_FILE,
+    };
     std::thread::spawn(move || {
         let path = run();
         *DIALOG.lock().unwrap_or_else(|e| e.into_inner()) = Dialog::Ready {
-            action: if image { ACTION_IMAGE } else { ACTION_FOLDER },
+            action,
             path,
             notified: false,
         };
@@ -81,10 +106,13 @@ fn pick(image: bool) -> bool {
 }
 
 pub fn pick_folder() -> bool {
-    pick(false)
+    pick(Mode::Folder)
 }
 pub fn pick_image() -> bool {
-    pick(true)
+    pick(Mode::Image)
+}
+pub fn pick_file() -> bool {
+    pick(Mode::File)
 }
 
 pub fn poll_action() -> Option<i64> {
@@ -102,8 +130,15 @@ pub fn poll_action() -> Option<i64> {
 }
 
 pub fn take_picked(image: bool) -> String {
+    take_action(if image { ACTION_IMAGE } else { ACTION_FOLDER })
+}
+
+pub fn take_file() -> String {
+    take_action(ACTION_FILE)
+}
+
+fn take_action(wanted: i32) -> String {
     let mut state = DIALOG.lock().unwrap_or_else(|e| e.into_inner());
-    let wanted = if image { ACTION_IMAGE } else { ACTION_FOLDER };
     if matches!(&*state, Dialog::Ready {action, ..} if *action == wanted) {
         if let Dialog::Ready { path: Some(p), .. } = std::mem::take(&mut *state) {
             return p.into_os_string().into_string().unwrap_or_default();

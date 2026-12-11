@@ -52,6 +52,12 @@ pub fn pick_folder() -> bool {
 pub fn pick_image() -> bool {
     unsafe { tein_ios_pick(true) }
 }
+pub fn pick_file() -> bool {
+    false
+}
+pub fn take_file() -> String {
+    String::new()
+}
 pub fn poll_action() -> Option<i64> {
     ACTIONS
         .lock()

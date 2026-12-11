@@ -1,5 +1,5 @@
 import { ListView, Spinner } from "std-widgets.slint";
-import { Palette, Icons } from "theme.slint";
+import { Palette, Icons, Theme } from "theme.slint";
 import { Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, SearchField, EqBars } from "widgets.slint";
 
 export struct TrackItem { title: string, subtitle: string, trailing: string, playing: bool, art: image, has-art: bool, selected: bool }
@@ -36,6 +36,9 @@ export global State {
     callback group-back();
     callback play-all(bool);
     callback rescan();
+    in property <string> sort-label: "A–Z";
+    callback cycle-sort();
+    callback import-m3u();
     // Online search (state: 0 = available, 1 = queued, 2 = downloading, 3 = done, 4 = error)
     in-out property <string> online-query;
     in-out property <int> online-source: 0;
@@ -65,10 +68,33 @@ export global State {
     in property <float> position;
     in property <float> duration;
     in property <string> position-text: "0:00";
+    in property <string> remaining-text: "-0:00";
     in property <string> duration-text: "0:00";
+    in property <bool> time-remaining;
+    callback toggle-time-mode();
+    in property <string> marquee-text;
+    in property <string> bitrate-text: "128";
+    in property <string> khz-text: "44";
+    in property <bool> stereo: true;
+    in property <[float]> spectrum;
+    in property <[float]> peaks;
+    in property <[float]> osc;
+    in property <int> vis-mode: 0;
+    callback toggle-vis();
+    in-out property <bool> windowshade;
+    callback toggle-windowshade();
+    in-out property <bool> lyrics-open;
+    in property <[string]> lyrics;
+    in property <int> lyric-active: -1;
     in property <bool> shuffle;
     in property <int> repeat-mode;
     in property <float> volume: 1;
+    in property <float> speed: 1;
+    in property <float> balance: 0;
+    in property <int> crossfade: 0;
+    callback cycle-speed();
+    callback set-balance(float);
+    callback cycle-crossfade();
     in property <bool> current-fav;
     in property <[TrackItem]> queue;
     callback toggle-play();
@@ -99,10 +125,17 @@ export global State {
     in property <string> download-dir;
     callback change-download-dir();
     callback set-theme(int);
-    in property <[float]> eq: [0, 0, 0, 0, 0];
+    in property <[string]> wsz-skins;
+    in property <string> active-wsz;
+    callback import-wsz();
+    callback select-wsz(string);
+    callback delete-wsz(string);
+    in property <[float]> eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    in property <float> preamp: 0;
     in property <[string]> eq-presets;
     in property <int> eq-preset: 0;
     callback set-eq(int, float);
+    callback set-preamp(float);
     callback set-eq-preset(int);
     in-out property <bool> chooser-open;
     in property <[string]> playlist-names;
@@ -278,6 +311,14 @@ component LibraryPage inherits VerticalLayout {
             accessible-label: "Reproducir todo";
             clicked => { State.play-all(false); }
         }
+        if State.lib-view == 0 && State.tracks.length > 0: IconButton {
+            icon: Icons.sort;
+            tint: Palette.muted;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Ordenar: " + State.sort-label;
+            clicked => { State.cycle-sort(); }
+        }
         IconButton {
             icon: Icons.refresh;
             tint: Palette.muted;
@@ -304,7 +345,7 @@ component LibraryPage inherits VerticalLayout {
             padding-left: root.pad;
             padding-right: root.pad;
             spacing: 8px;
-            for name[i] in ["Canciones", "Artistas", "Álbumes", "Listas"]: Chip {
+            for name[i] in ["Canciones", "Artistas", "Álbumes", "Listas", "Carpetas"]: Chip {
                 text: name;
                 active: State.lib-view == i;
                 clicked => {
@@ -340,7 +381,7 @@ component LibraryPage inherits VerticalLayout {
                 height: self.width;
                 source: State.group-art;
                 has-image: State.has-group-art;
-                icon: State.lib-view == 1 ? Icons.person : State.lib-view == 2 ? Icons.album : Icons.list;
+                icon: State.lib-view == 1 ? Icons.person : State.lib-view == 2 ? Icons.album : State.lib-view == 4 ? Icons.folder : Icons.list;
                 border-radius: State.lib-view == 1 ? self.width / 2 : 12px;
                 drop-shadow-blur: 20px;
                 drop-shadow-color: #00000090;
@@ -349,7 +390,7 @@ component LibraryPage inherits VerticalLayout {
                 alignment: center;
                 spacing: 6px;
                 Text {
-                    text: State.lib-view == 1 ? "ARTISTA" : State.lib-view == 2 ? "ÁLBUM" : "LISTA";
+                    text: State.lib-view == 1 ? "ARTISTA" : State.lib-view == 2 ? "ÁLBUM" : State.lib-view == 4 ? "CARPETA" : "LISTA";
                     color: Palette.accent.brighter(60%);
                     font-size: 11px;
                     font-weight: 800;
@@ -394,12 +435,19 @@ component LibraryPage inherits VerticalLayout {
     if State.lib-view == 3 && !root.in-group: HorizontalLayout {
         padding-left: root.pad;
         padding-bottom: 12px;
+        spacing: 8px;
         alignment: start;
         PillButton {
             text: "Nueva lista";
             icon: Icons.add;
             primary: false;
             clicked => { State.name-dialog-open = true; }
+        }
+        PillButton {
+            text: "Importar .m3u";
+            icon: Icons.import-file;
+            primary: false;
+            clicked => { State.import-m3u(); }
         }
     }
     if root.showing-tracks && State.tracks.length == 0: EmptyState {
@@ -429,8 +477,8 @@ component LibraryPage inherits VerticalLayout {
     }
     if !root.showing-tracks && State.groups.length == 0: EmptyState {
         vertical-stretch: 1;
-        icon: State.lib-view == 1 ? Icons.person : State.lib-view == 2 ? Icons.album : Icons.list;
-        text: State.lib-view == 3 ? "Creá una lista o guardá una playlist de Spotify o YouTube." : "Todavía no hay nada acá.";
+        icon: State.lib-view == 1 ? Icons.person : State.lib-view == 2 ? Icons.album : State.lib-view == 4 ? Icons.folder : Icons.list;
+        text: State.lib-view == 3 ? "Creá una lista, importá un .m3u o guardá una playlist de Spotify o YouTube." : "Todavía no hay nada acá.";
     }
     if !root.showing-tracks && State.groups.length > 0: Flickable {
         vertical-stretch: 1;
@@ -449,7 +497,7 @@ component LibraryPage inherits VerticalLayout {
             art: item.art;
             has-art: item.has-art;
             round: State.lib-view == 1;
-            icon: State.lib-view == 1 ? Icons.person : State.lib-view == 2 ? Icons.album : Icons.list;
+            icon: State.lib-view == 1 ? Icons.person : State.lib-view == 2 ? Icons.album : State.lib-view == 4 ? Icons.folder : Icons.list;
             clicked => { State.group-clicked(i); }
             more => { State.group-menu(i); }
         }
@@ -816,7 +864,7 @@ component SettingsPage inherits VerticalLayout {
             }
             Rectangle { height: 8px; }
             Text {
-                text: "Ecualizador";
+                text: "Reproducción";
                 color: Palette.text;
                 font-size: 16px;
                 font-weight: 700;
@@ -826,7 +874,86 @@ component SettingsPage inherits VerticalLayout {
                 background: Palette.surface;
                 VerticalLayout {
                     padding: 14px;
-                    spacing: 6px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        PillButton {
+                            text: "Velocidad: " + round(State.speed * 100) / 100 + "x";
+                            primary: State.speed != 1.0;
+                            clicked => { State.cycle-speed(); }
+                        }
+                        PillButton {
+                            text: State.crossfade == 0 ? "Crossfade: No" : "Crossfade: " + State.crossfade + "s";
+                            primary: State.crossfade > 0;
+                            clicked => { State.cycle-crossfade(); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            width: 66px;
+                            text: "Balance";
+                            color: Palette.muted;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        Bar {
+                            horizontal-stretch: 1;
+                            value: State.balance + 1;
+                            maximum: 2;
+                            fill: Palette.accent;
+                            accessible-role: slider;
+                            accessible-label: "Balance izquierdo derecho";
+                            released(v) => { State.set-balance(v - 1); }
+                        }
+                        Text {
+                            width: 50px;
+                            text: abs(State.balance) < 0.05 ? "Centro" : State.balance < 0 ? "I " + round(-State.balance * 100) + "%" : "D " + round(State.balance * 100) + "%";
+                            color: Palette.text;
+                            font-size: 12px;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 8px; }
+            Text {
+                text: "Ecualizador (10 bandas + Preamp)";
+                color: Palette.text;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            Rectangle {
+                border-radius: 12px * Palette.round;
+                background: Palette.surface;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    // Winamp-style EQ curve preview
+                    Rectangle {
+                        height: 44px;
+                        background: Palette.lcd;
+                        border-radius: 6px * Palette.round;
+                        clip: true;
+                        if Palette.skin: Bevel { sunken: true; depth: 1px; }
+                        Rectangle {
+                            x: 0;
+                            y: parent.height / 2;
+                            width: 100%;
+                            height: 1px;
+                            background: Palette.lcd-text.with-alpha(0.25);
+                        }
+                        for gain[i] in State.eq: Rectangle {
+                            property <length> bw: parent.width / max(1, State.eq.length);
+                            x: i * bw + 4px;
+                            width: max(4px, bw - 8px);
+                            height: max(3px, abs(gain) / 12.0 * (parent.height * 0.44));
+                            y: gain >= 0 ? parent.height / 2 - self.height : parent.height / 2;
+                            background: gain > 4 ? Palette.vis-top : gain > 0 ? Palette.vis-mid : Palette.vis-low;
+                        }
+                    }
                     Flickable {
                         height: 36px;
                         content-width: presets.preferred-width;
@@ -839,11 +966,39 @@ component SettingsPage inherits VerticalLayout {
                             }
                         }
                     }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            width: 54px;
+                            text: "Preamp";
+                            color: Palette.accent;
+                            font-size: 12px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                        Bar {
+                            horizontal-stretch: 1;
+                            value: State.preamp + 12;
+                            maximum: 24;
+                            fill: Palette.accent;
+                            accessible-role: slider;
+                            accessible-label: "Preamp";
+                            released(v) => { State.set-preamp(v - 12); }
+                        }
+                        Text {
+                            width: 46px;
+                            text: (State.preamp > 0 ? "+" : "") + round(State.preamp) + " dB";
+                            color: Palette.text;
+                            font-size: 12px;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
                     for gain[i] in State.eq: HorizontalLayout {
                         spacing: 10px;
                         Text {
                             width: 54px;
-                            text: ["60 Hz", "230 Hz", "910 Hz", "3,6 kHz", "12 kHz"][i];
+                            text: ["60 Hz", "170 Hz", "310 Hz", "600 Hz", "1 kHz", "3 kHz", "6 kHz", "12 kHz", "14 kHz", "16 kHz"][i];
                             color: Palette.muted;
                             font-size: 12px;
                             vertical-alignment: center;
@@ -865,6 +1020,54 @@ component SettingsPage inherits VerticalLayout {
                             font-size: 12px;
                             horizontal-alignment: right;
                             vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 8px; }
+            Text {
+                text: "Skins de Winamp (.wsz)";
+                color: Palette.text;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            Rectangle {
+                border-radius: 12px * Palette.round;
+                background: Palette.surface;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        PillButton {
+                            text: "Importar skin .wsz";
+                            icon: Icons.import-file;
+                            clicked => { State.import-wsz(); }
+                        }
+                    }
+                    if State.wsz-skins.length == 0: Text {
+                        text: "Cargá cualquier archivo .wsz clásico de Winamp/Webamp para aplicar sus colores, display LCD y espectro.";
+                        color: Palette.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    for skin in State.wsz-skins: HorizontalLayout {
+                        spacing: 8px;
+                        Chip {
+                            text: skin;
+                            active: State.active-wsz == skin;
+                            clicked => { State.select-wsz(skin); }
+                        }
+                        IconButton {
+                            icon: Icons.delete;
+                            icon-size: 18px;
+                            width: 34px;
+                            height: 34px;
+                            tint: Palette.muted;
+                            accessible-role: button;
+                            accessible-label: "Borrar skin " + skin;
+                            clicked => { State.delete-wsz(skin); }
                         }
                     }
                 }
@@ -1018,7 +1221,7 @@ component MiniPlayer inherits Rectangle {
                 alignment: center;
                 spacing: 2px;
                 Text {
-                    text: State.position-text;
+                    text: State.time-remaining ? State.remaining-text : State.position-text;
                     color: Palette.lcd-text;
                     font-family: Palette.lcd-font;
                     font-size: 26px;
@@ -1028,6 +1231,11 @@ component MiniPlayer inherits Rectangle {
                     width: 56px;
                     height: 16px;
                     active: State.playing;
+                    levels: State.spectrum;
+                    peaks: State.peaks;
+                    wave: State.osc;
+                    mode: State.vis-mode;
+                    toggled => { State.toggle-vis(); }
                 }
             }
             if !Palette.skin: Cover {
@@ -1098,24 +1306,103 @@ component PlayerControls inherits VerticalLayout {
     alignment: center;
     spacing: compact ? 4px : 12px;
     if Palette.skin: Rectangle {
-        height: root.compact ? 48px : 64px;
+        height: root.compact ? 74px : 96px;
         background: Palette.lcd;
         Bevel { sunken: true; }
-        Text {
-            x: 14px;
-            text: State.position-text;
-            color: Palette.lcd-text;
-            font-family: Palette.lcd-font;
-            font-size: root.compact ? 34px : 46px;
-            vertical-alignment: center;
-        }
-        Spectrum {
-            x: parent.width * 0.45;
-            y: 10px;
-            width: parent.width * 0.55 - 14px;
-            height: parent.height - 20px;
-            bars: 20;
-            active: State.playing;
+        VerticalLayout {
+            padding: 8px;
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    width: root.compact ? 86px : 112px;
+                    TouchArea {
+                        clicked => { State.toggle-time-mode(); }
+                    }
+                    Text {
+                        text: State.time-remaining ? State.remaining-text : State.position-text;
+                        color: Palette.lcd-text;
+                        font-family: Palette.lcd-font;
+                        font-size: root.compact ? 32px : 44px;
+                        vertical-alignment: center;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    // Winamp scrolling marquee ticker
+                    Rectangle {
+                        height: 20px;
+                        background: Palette.lcd.darker(20%);
+                        clip: true;
+                        Text {
+                            x: 4px;
+                            text: State.marquee-text;
+                            color: Palette.lcd-text;
+                            font-family: Palette.lcd-font;
+                            font-size: 17px;
+                            vertical-alignment: center;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Rectangle {
+                            width: 44px;
+                            height: 16px;
+                            background: Palette.lcd.darker(15%);
+                            border-width: 1px;
+                            border-color: Palette.lcd-text.with-alpha(0.35);
+                            Text {
+                                text: State.bitrate-text + "k";
+                                color: Palette.lcd-text;
+                                font-family: Palette.lcd-font;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Rectangle {
+                            width: 40px;
+                            height: 16px;
+                            background: Palette.lcd.darker(15%);
+                            border-width: 1px;
+                            border-color: Palette.lcd-text.with-alpha(0.35);
+                            Text {
+                                text: State.khz-text + "Hz";
+                                color: Palette.lcd-text;
+                                font-family: Palette.lcd-font;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text {
+                            text: "MONO";
+                            color: !State.stereo ? Palette.lcd-text : Palette.lcd-text.with-alpha(0.25);
+                            font-family: Palette.lcd-font;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: "STEREO";
+                            color: State.stereo ? Palette.lcd-text : Palette.lcd-text.with-alpha(0.25);
+                            font-family: Palette.lcd-font;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+            Spectrum {
+                height: root.compact ? 18px : 26px;
+                active: State.playing;
+                levels: State.spectrum;
+                peaks: State.peaks;
+                wave: State.osc;
+                mode: State.vis-mode;
+                toggled => { State.toggle-vis(); }
+            }
         }
     }
     HorizontalLayout {
@@ -1152,9 +1439,10 @@ component PlayerControls inherits VerticalLayout {
         }
         HorizontalLayout {
             Text {
-                text: State.position-text;
+                text: State.time-remaining ? State.remaining-text : State.position-text;
                 color: Palette.muted;
                 font-size: 12px;
+                TouchArea { clicked => { State.toggle-time-mode(); } }
             }
             Text {
                 text: State.duration-text;
@@ -1218,6 +1506,15 @@ component PlayerControls inherits VerticalLayout {
             accessible-role: button;
             accessible-label: "Cola";
             clicked => { root.go(3); }
+        }
+        IconButton {
+            icon: Icons.lyrics;
+            filled: State.lyrics-open;
+            fill: Palette.accent-soft;
+            tint: State.lyrics-open ? Palette.text : Palette.muted;
+            accessible-role: button;
+            accessible-label: "Letra";
+            clicked => { State.lyrics-open = !State.lyrics-open; }
         }
         IconButton {
             icon: Icons.equalizer;
@@ -1328,15 +1625,138 @@ component FullPlayer inherits Rectangle {
                 }
             }
             IconButton {
+                icon: Icons.lyrics;
+                filled: State.lyrics-open;
+                fill: Palette.accent-soft;
+                tint: State.lyrics-open ? Palette.text : Palette.muted;
+                accessible-role: button;
+                accessible-label: "Letra";
+                clicked => { State.lyrics-open = !State.lyrics-open; }
+            }
+            if Palette.skin: IconButton {
+                icon: Icons.shade;
+                filled: State.windowshade;
+                fill: Palette.accent-soft;
+                tint: State.windowshade ? Palette.text : Palette.muted;
+                accessible-role: button;
+                accessible-label: "Modo compacto Windowshade";
+                clicked => { State.toggle-windowshade(); }
+            }
+            IconButton {
                 icon: Icons.more;
                 clicked => { State.current-menu(); }
             }
         }
-        if !root.landscape: VerticalLayout {
+        // Winamp Windowshade compact deck mode
+        if Palette.skin && State.windowshade: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 12px;
+            Rectangle {
+                height: 68px;
+                background: Palette.lcd;
+                Bevel { sunken: true; }
+                HorizontalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+                    Text {
+                        text: State.time-remaining ? State.remaining-text : State.position-text;
+                        color: Palette.lcd-text;
+                        font-family: Palette.lcd-font;
+                        font-size: 30px;
+                        vertical-alignment: center;
+                        TouchArea { clicked => { State.toggle-time-mode(); } }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: State.marquee-text;
+                            color: Palette.lcd-text;
+                            font-family: Palette.lcd-font;
+                            font-size: 17px;
+                            overflow: elide;
+                        }
+                        Spectrum {
+                            height: 16px;
+                            active: State.playing;
+                            levels: State.spectrum;
+                            peaks: State.peaks;
+                            wave: State.osc;
+                            mode: State.vis-mode;
+                            toggled => { State.toggle-vis(); }
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.prev;
+                        icon-size: 20px;
+                        width: 36px;
+                        height: 36px;
+                        y: (parent.height - self.height) / 2;
+                        clicked => { State.prev(); }
+                    }
+                    IconButton {
+                        icon: State.playing ? Icons.pause : Icons.play;
+                        icon-size: 22px;
+                        width: 38px;
+                        height: 38px;
+                        y: (parent.height - self.height) / 2;
+                        clicked => { State.toggle-play(); }
+                    }
+                    IconButton {
+                        icon: Icons.next;
+                        icon-size: 20px;
+                        width: 36px;
+                        height: 36px;
+                        y: (parent.height - self.height) / 2;
+                        clicked => { State.next(); }
+                    }
+                }
+            }
+            Bar {
+                value: State.position;
+                maximum: State.duration;
+                released(v) => { State.seek(v); }
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+        if !root.landscape && !(Palette.skin && State.windowshade): VerticalLayout {
             vertical-stretch: 1;
             spacing: 20px;
-            BigCover {
+            if !State.lyrics-open: BigCover {
                 vertical-stretch: 1;
+            }
+            if State.lyrics-open: Rectangle {
+                vertical-stretch: 1;
+                border-radius: 12px * Palette.round;
+                background: Palette.surface.with-alpha(0.75);
+                clip: true;
+                if State.lyrics.length == 0: Text {
+                    text: "Sin letra disponible.\nColocá un archivo .lrc junto a la canción.";
+                    color: Palette.muted;
+                    font-size: 14px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                if State.lyrics.length > 0: ListView {
+                    width: 100%;
+                    height: 100%;
+                    for line[i] in State.lyrics: Rectangle {
+                        height: 40px;
+                        Text {
+                            x: 16px;
+                            width: parent.width - 32px;
+                            text: line;
+                            color: State.lyric-active == i ? Palette.accent : Palette.text.with-alpha(0.75);
+                            font-size: State.lyric-active == i ? 18px : 15px;
+                            font-weight: State.lyric-active == i ? 800 : 500;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
             }
             HorizontalLayout {
                 alignment: center;
@@ -1349,11 +1769,43 @@ component FullPlayer inherits Rectangle {
                 }
             }
         }
-        if root.landscape: HorizontalLayout {
+        if root.landscape && !(Palette.skin && State.windowshade): HorizontalLayout {
             vertical-stretch: 1;
             spacing: 32px;
-            BigCover {
+            if !State.lyrics-open: BigCover {
                 width: min(parent.height, parent.width * 0.45);
+            }
+            if State.lyrics-open: Rectangle {
+                width: min(parent.height, parent.width * 0.45);
+                border-radius: 12px * Palette.round;
+                background: Palette.surface.with-alpha(0.75);
+                clip: true;
+                if State.lyrics.length == 0: Text {
+                    text: "Sin letra disponible.\nColocá un archivo .lrc junto a la canción.";
+                    color: Palette.muted;
+                    font-size: 14px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                if State.lyrics.length > 0: ListView {
+                    width: 100%;
+                    height: 100%;
+                    for line[i] in State.lyrics: Rectangle {
+                        height: 36px;
+                        Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text: line;
+                            color: State.lyric-active == i ? Palette.accent : Palette.text.with-alpha(0.75);
+                            font-size: State.lyric-active == i ? 17px : 14px;
+                            font-weight: State.lyric-active == i ? 800 : 500;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
             }
             VerticalLayout {
                 alignment: center;
@@ -1614,18 +2066,531 @@ component NavItem inherits Rectangle {
     }
 }
 
-export { Palette }
+component SidebarItem inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> active;
+    in property <int> badge;
+    callback clicked();
+    height: 40px;
+    border-radius: 10px * Palette.round;
+    background: root.active
+        ? (Palette.skin ? Palette.surface-3 : Palette.accent-soft)
+        : (sta.has-hover ? Palette.surface-2 : transparent);
+    animate background { duration: 140ms; }
+    if Palette.skin && root.active: Bevel { sunken: true; }
+    if root.active && !Palette.skin: Rectangle {
+        x: 0;
+        y: 9px;
+        width: 3px;
+        height: parent.height - 18px;
+        border-radius: 2px;
+        background: Palette.accent;
+    }
+    sta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        alignment: start;
+        Rectangle {
+            width: 22px;
+            Icon {
+                commands: root.icon;
+                size: 19px;
+                tint: root.active ? Palette.accent : Palette.muted;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.active ? Palette.text : Palette.muted;
+            font-size: 13.5px;
+            font-weight: root.active ? 700 : 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.badge > 0: Rectangle {
+            width: 20px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 10px * Palette.round;
+            background: Palette.accent;
+            Text {
+                text: root.badge;
+                color: Palette.on-accent;
+                font-size: 10px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component DesktopDock inherits Rectangle {
+    in-out property <bool> panel-open;
+    in-out property <int> panel-tab;
+    callback open-full();
+    callback open-eq();
+    height: 86px;
+    background: Palette.skin ? Palette.surface : Palette.bar;
+    if Palette.skin: Bevel { depth: 2px; }
+    Rectangle {
+        y: 0;
+        width: parent.width;
+        height: 1px;
+        background: Palette.stroke;
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 16px;
+        // Left: current track card
+        HorizontalLayout {
+            horizontal-stretch: 3;
+            spacing: 12px;
+            alignment: start;
+            Rectangle {
+                width: 56px;
+                height: 56px;
+                y: (parent.height - self.height) / 2;
+                Cover {
+                    width: 56px;
+                    height: 56px;
+                    source: State.now-cover;
+                    has-image: State.has-cover;
+                    border-radius: 10px * Palette.round;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { if State.has-current { root.open-full(); } }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: State.has-current ? State.now-title : "Nada reproduciéndose";
+                    color: Palette.text;
+                    font-size: 14px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+                Text {
+                    text: State.has-current ? State.now-artist : "Elegí una canción en tu Biblioteca";
+                    color: Palette.muted;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+                if State.has-current: Text {
+                    text: State.bitrate-text + " kbps · " + State.khz-text + " kHz · " + (State.stereo ? "Estéreo" : "Mono");
+                    color: Palette.muted;
+                    font-family: Palette.skin ? Palette.lcd-font : "";
+                    font-size: 10px;
+                    overflow: elide;
+                }
+            }
+            if State.has-current: IconButton {
+                width: 34px;
+                height: 34px;
+                icon: State.current-fav ? Icons.heart : Icons.heart-outline;
+                tint: State.current-fav ? Palette.accent : Palette.muted;
+                icon-size: 19px;
+                clicked => { State.toggle-fav(); }
+            }
+        }
+        // Center: transport controls + scrubber
+        VerticalLayout {
+            horizontal-stretch: 4;
+            alignment: center;
+            spacing: 4px;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 14px;
+                IconButton {
+                    width: 32px;
+                    height: 32px;
+                    icon: Icons.shuffle;
+                    icon-size: 17px;
+                    tint: State.shuffle ? Palette.accent : Palette.muted;
+                    filled: State.shuffle;
+                    clicked => { State.toggle-shuffle(); }
+                }
+                IconButton {
+                    width: 34px;
+                    height: 34px;
+                    icon: Icons.prev;
+                    icon-size: 20px;
+                    clicked => { State.prev(); }
+                }
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 20px * Palette.round;
+                    background: State.has-current ? Palette.accent : Palette.surface-2;
+                    drop-shadow-blur: Palette.skin ? 0 : 12px;
+                    drop-shadow-offset-y: Palette.skin ? 0 : 3px;
+                    drop-shadow-color: #00000055;
+                    if Palette.skin: Bevel { sunken: play-ta.pressed; }
+                    play-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { State.toggle-play(); }
+                    }
+                    Icon {
+                        commands: State.playing ? Icons.pause : Icons.play;
+                        size: 20px;
+                        tint: State.has-current ? Palette.on-accent : Palette.muted;
+                    }
+                }
+                IconButton {
+                    width: 34px;
+                    height: 34px;
+                    icon: Icons.next;
+                    icon-size: 20px;
+                    clicked => { State.next(); }
+                }
+                IconButton {
+                    width: 32px;
+                    height: 32px;
+                    icon: State.repeat-mode == 2 ? Icons.repeat-one : Icons.repeat;
+                    icon-size: 17px;
+                    tint: State.repeat-mode > 0 ? Palette.accent : Palette.muted;
+                    filled: State.repeat-mode > 0;
+                    clicked => { State.cycle-repeat(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: stretch;
+                Rectangle {
+                    width: 42px;
+                    height: 18px;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { State.toggle-time-mode(); }
+                    }
+                    Text {
+                        text: State.time-remaining ? State.remaining-text : State.position-text;
+                        color: Palette.muted;
+                        font-size: 11px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+                Bar {
+                    horizontal-stretch: 1;
+                    height: 18px;
+                    value: State.duration > 0 ? State.position / State.duration : 0;
+                    released(v) => { State.seek(v * State.duration); }
+                }
+                Text {
+                    width: 38px;
+                    text: State.duration-text;
+                    color: Palette.muted;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        // Right: mini visualizer, panel/lyrics/EQ toggles, volume & fullscreen
+        HorizontalLayout {
+            horizontal-stretch: 3;
+            alignment: end;
+            spacing: 6px;
+            if State.has-current: Rectangle {
+                width: 66px;
+                height: 28px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 6px * Palette.round;
+                background: Palette.lcd;
+                clip: true;
+                Spectrum {
+                    x: 3px;
+                    y: 3px;
+                    width: parent.width - 6px;
+                    height: parent.height - 6px;
+                    active: State.playing;
+                    levels: State.spectrum;
+                    peaks: State.peaks;
+                    wave: State.osc;
+                    mode: State.vis-mode;
+                    toggled => { State.toggle-vis(); }
+                }
+            }
+            IconButton {
+                width: 32px;
+                height: 32px;
+                icon: Icons.lyrics;
+                icon-size: 17px;
+                tint: root.panel-open && root.panel-tab == 1 ? Palette.accent : Palette.muted;
+                filled: root.panel-open && root.panel-tab == 1;
+                clicked => {
+                    if root.panel-open && root.panel-tab == 1 {
+                        root.panel-open = false;
+                    } else {
+                        root.panel-tab = 1;
+                        root.panel-open = true;
+                    }
+                }
+            }
+            IconButton {
+                width: 32px;
+                height: 32px;
+                icon: Icons.queue;
+                icon-size: 17px;
+                tint: root.panel-open && root.panel-tab == 2 ? Palette.accent : Palette.muted;
+                filled: root.panel-open && root.panel-tab == 2;
+                clicked => {
+                    if root.panel-open && root.panel-tab == 2 {
+                        root.panel-open = false;
+                    } else {
+                        root.panel-tab = 2;
+                        root.panel-open = true;
+                    }
+                }
+            }
+            IconButton {
+                width: 32px;
+                height: 32px;
+                icon: Icons.equalizer;
+                icon-size: 17px;
+                tint: Palette.muted;
+                clicked => { root.open-eq(); }
+            }
+            Icon {
+                commands: Icons.volume;
+                size: 16px;
+                tint: Palette.muted;
+            }
+            Bar {
+                width: 78px;
+                height: 24px;
+                value: State.volume;
+                released(v) => { State.set-volume(v); }
+            }
+            if State.has-current: IconButton {
+                width: 32px;
+                height: 32px;
+                icon: Icons.shade;
+                icon-size: 17px;
+                tint: Palette.muted;
+                clicked => { root.open-full(); }
+            }
+        }
+    }
+}
+
+component DesktopRightPanel inherits Rectangle {
+    in-out property <int> tab: 0; // 0 = Ahora, 1 = Letras, 2 = Cola
+    callback close();
+    callback expand();
+    width: 316px;
+    background: Palette.surface;
+    border-radius: Palette.skin ? 0 : 14px * Palette.round;
+    border-width: Palette.skin ? 0 : 1px;
+    border-color: Palette.stroke;
+    clip: true;
+    if Palette.skin: Bevel { sunken: true; }
+    VerticalLayout {
+        padding: 14px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: stretch;
+            Chip {
+                horizontal-stretch: 1;
+                text: "Ahora";
+                active: root.tab == 0;
+                clicked => { root.tab = 0; }
+            }
+            Chip {
+                horizontal-stretch: 1;
+                text: "Letras";
+                active: root.tab == 1;
+                clicked => { root.tab = 1; }
+            }
+            Chip {
+                horizontal-stretch: 1;
+                text: "Cola";
+                active: root.tab == 2;
+                clicked => { root.tab = 2; }
+            }
+            IconButton {
+                width: 30px;
+                height: 30px;
+                icon: Icons.close;
+                icon-size: 15px;
+                tint: Palette.muted;
+                clicked => { root.close(); }
+            }
+        }
+        // Tab 0: Now Playing card
+        if root.tab == 0: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 12px;
+            alignment: start;
+            Rectangle {
+                height: 268px;
+                Cover {
+                    width: min(parent.width, 268px);
+                    height: min(parent.width, 268px);
+                    x: (parent.width - self.width) / 2;
+                    source: State.now-cover;
+                    has-image: State.has-cover;
+                    border-radius: 16px * Palette.round;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { if State.has-current { root.expand(); } }
+                }
+            }
+            VerticalLayout {
+                spacing: 3px;
+                Text {
+                    text: State.has-current ? State.now-title : "Sin reproducción";
+                    color: Palette.text;
+                    font-size: 17px;
+                    font-weight: 800;
+                    overflow: elide;
+                }
+                Text {
+                    text: State.has-current ? (State.now-artist + (State.now-album != "" ? " · " + State.now-album : "")) : "Elegí un tema para comenzar";
+                    color: Palette.muted;
+                    font-size: 13px;
+                    overflow: elide;
+                }
+            }
+            Rectangle {
+                height: 54px;
+                border-radius: 10px * Palette.round;
+                background: Palette.lcd;
+                clip: true;
+                Spectrum {
+                    x: 8px;
+                    y: 6px;
+                    width: parent.width - 16px;
+                    height: parent.height - 12px;
+                    active: State.playing;
+                    levels: State.spectrum;
+                    peaks: State.peaks;
+                    wave: State.osc;
+                    mode: State.vis-mode;
+                    toggled => { State.toggle-vis(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Chip {
+                    text: (round(State.speed * 100) / 100) + "x";
+                    active: State.speed != 1;
+                    clicked => { State.cycle-speed(); }
+                }
+                Chip {
+                    text: State.crossfade > 0 ? "Fade " + State.crossfade + "s" : "Fade off";
+                    active: State.crossfade > 0;
+                    clicked => { State.cycle-crossfade(); }
+                }
+                Chip {
+                    text: State.sleep-minutes > 0 ? State.sleep-minutes + "m" : "Timer";
+                    active: State.sleep-minutes > 0;
+                    clicked => { State.cycle-sleep(); }
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
+            if State.has-current: PillButton {
+                text: "Abrir reproductor completo";
+                primary: false;
+                clicked => { root.expand(); }
+            }
+        }
+        // Tab 1: Synced lyrics
+        if root.tab == 1: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 8px;
+            if State.lyrics.length == 0: Rectangle {
+                vertical-stretch: 1;
+                Text {
+                    text: "No se encontraron letras (.lrc) para esta canción.\nGuardá un archivo .lrc con el mismo nombre junto al audio.";
+                    color: Palette.muted;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            if State.lyrics.length > 0: ListView {
+                vertical-stretch: 1;
+                for line[i] in State.lyrics: Rectangle {
+                    height: max(30px, lt.preferred-height + 10px);
+                    background: i == State.lyric-active ? Palette.accent-soft : transparent;
+                    border-radius: 8px * Palette.round;
+                    lt := Text {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        text: line;
+                        color: i == State.lyric-active ? Palette.text : Palette.muted;
+                        font-size: i == State.lyric-active ? 14.5px : 13px;
+                        font-weight: i == State.lyric-active ? 700 : 400;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        // Tab 2: Up next queue
+        if root.tab == 2: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 6px;
+            if State.queue.length == 0: Rectangle {
+                vertical-stretch: 1;
+                Text {
+                    text: "La cola está vacía";
+                    color: Palette.muted;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            if State.queue.length > 0: ListView {
+                vertical-stretch: 1;
+                for item[i] in State.queue: ListRow {
+                    title: item.title;
+                    subtitle: item.subtitle;
+                    trailing: item.trailing;
+                    highlighted: item.playing;
+                    animate-eq: item.playing && State.playing;
+                    art: item.art;
+                    has-art: item.has-art;
+                    clicked => { State.queue-jump(i); }
+                    more => { State.queue-menu(i); }
+                }
+            }
+        }
+    }
+}
+
+export { Palette, Theme }
 
 export component AppWindow inherits Window {
     in-out property <int> current-tab: 0;
     in-out property <bool> player-open: false;
+    in-out property <bool> desktop-panel-open: true;
+    in-out property <int> desktop-panel-tab: 0;
     property <length> top-inset: self.safe-area-insets.top;
     property <length> bottom-inset: self.safe-area-insets.bottom;
     property <length> left-inset: self.safe-area-insets.left;
     property <length> right-inset: self.safe-area-insets.right;
+    property <bool> desktop-ui: self.width >= 820px;
     property <bool> wide: self.width >= 600px;
-    property <bool> side-panel: self.width >= 1000px && State.has-current;
-    property <bool> mini: State.has-current && !root.side-panel;
+    property <bool> side-panel: !root.desktop-ui && self.width >= 1000px && State.has-current;
+    property <bool> mini: !root.desktop-ui && State.has-current && !root.side-panel;
     property <[{icon: string, label: string}]> tabs: [
         { icon: Icons.library, label: "Biblioteca" },
         { icon: Icons.download, label: "Descargar" },
@@ -1636,11 +2601,146 @@ export component AppWindow inherits Window {
     title: "Tein";
     icon: @image-url("../docs/logo.png");
     background: Palette.backdrop;
-    preferred-width: State.desktop ? 1080px : 400px;
-    preferred-height: State.desktop ? 700px : 820px;
+    preferred-width: State.desktop ? 1200px : 400px;
+    preferred-height: State.desktop ? 760px : 820px;
     default-font-size: 14px;
 
-    HorizontalLayout {
+    // Modern PC / Notebook layout (>= 820px)
+    if root.desktop-ui: VerticalLayout {
+        x: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-top: root.top-inset;
+        padding-left: root.left-inset;
+        padding-right: root.right-inset;
+        if Palette.skin: TitleStrip { text: "TEIN · " + Palette.name; }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding: Palette.skin ? 0px : 10px;
+            spacing: Palette.skin ? 0px : 10px;
+            // Left Sidebar
+            Rectangle {
+                width: 220px;
+                background: Palette.surface;
+                border-radius: Palette.skin ? 0 : 14px * Palette.round;
+                border-width: Palette.skin ? 0 : 1px;
+                border-color: Palette.stroke;
+                if Palette.skin: Bevel { depth: 2px; }
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 4px;
+                    alignment: start;
+                    // Brand header
+                    HorizontalLayout {
+                        height: 46px;
+                        padding-left: 6px;
+                        padding-bottom: 8px;
+                        spacing: 10px;
+                        alignment: start;
+                        Image {
+                            source: @image-url("../docs/logo.png");
+                            width: 32px;
+                            height: 32px;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: "Tein";
+                                color: Palette.text;
+                                font-size: 18px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: Palette.skin ? Palette.name : "Reproductor";
+                                color: Palette.muted;
+                                font-size: 10.5px;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                    for tab[i] in root.tabs: SidebarItem {
+                        icon: tab.icon;
+                        label: tab.label;
+                        active: root.current-tab == i;
+                        badge: i == 2 ? State.active-downloads : 0;
+                        clicked => { root.current-tab = i; }
+                    }
+                    Rectangle { height: 10px; }
+                    Rectangle { height: 1px; background: Palette.stroke; }
+                    Rectangle { height: 6px; }
+                    Text {
+                        text: "TU MÚSICA";
+                        color: Palette.muted;
+                        font-size: 10.5px;
+                        font-weight: 700;
+                        letter-spacing: 0.8px;
+                    }
+                    SidebarItem {
+                        icon: Icons.library;
+                        label: "Canciones";
+                        active: root.current-tab == 0 && State.lib-view == 0;
+                        clicked => { root.current-tab = 0; State.lib-view = 0; State.lib-view-changed(0); }
+                    }
+                    SidebarItem {
+                        icon: Icons.folder;
+                        label: "Carpetas";
+                        active: root.current-tab == 0 && State.lib-view == 4;
+                        clicked => { root.current-tab = 0; State.lib-view = 4; State.lib-view-changed(4); }
+                    }
+                    SidebarItem {
+                        icon: Icons.queue;
+                        label: "Listas";
+                        active: root.current-tab == 0 && State.lib-view == 3;
+                        clicked => { root.current-tab = 0; State.lib-view = 3; State.lib-view-changed(3); }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Chip {
+                            horizontal-stretch: 1;
+                            text: "+ Lista";
+                            clicked => { State.name-dialog-open = true; }
+                        }
+                        Chip {
+                            text: "Escanear";
+                            clicked => { State.rescan(); }
+                        }
+                    }
+                }
+            }
+            // Center Content Canvas
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Palette.skin ? transparent : Palette.surface.mix(Palette.bg, 0.55);
+                border-radius: Palette.skin ? 0 : 14px * Palette.round;
+                border-width: Palette.skin ? 0 : 1px;
+                border-color: Palette.stroke;
+                clip: true;
+                if Palette.skin: Bevel { sunken: true; }
+                if root.current-tab == 0: FadeIn { LibraryPage { wide: true; } }
+                if root.current-tab == 1: FadeIn { SearchPage { wide: true; } }
+                if root.current-tab == 2: FadeIn { DownloadsPage { wide: true; } }
+                if root.current-tab == 3: FadeIn { QueuePage { wide: true; } }
+                if root.current-tab == 4: FadeIn { SettingsPage { wide: true; } }
+            }
+            // Right Inspector Panel (Now Playing / Lyrics / Queue)
+            if root.desktop-panel-open && root.width >= 1060px: DesktopRightPanel {
+                tab <=> root.desktop-panel-tab;
+                close => { root.desktop-panel-open = false; }
+                expand => { root.player-open = true; }
+            }
+        }
+        DesktopDock {
+            panel-open <=> root.desktop-panel-open;
+            panel-tab <=> root.desktop-panel-tab;
+            open-full => { root.player-open = true; }
+            open-eq => { root.current-tab = 4; }
+        }
+        if root.bottom-inset > 0: Rectangle { height: root.bottom-inset; }
+    }
+
+    // Mobile & compact tablet layout (< 820px)
+    if !root.desktop-ui: HorizontalLayout {
         x: 0;
         width: parent.width;
         height: parent.height;
@@ -1812,7 +2912,7 @@ export component AppWindow inherits Window {
         width: min(parent.width - 48px, 480px);
         height: 46px;
         x: (parent.width - self.width) / 2;
-        y: parent.height - root.bottom-inset - (root.wide ? 24px : 76px) - (root.mini ? 72px : 0px) - self.height;
+        y: parent.height - root.bottom-inset - (root.desktop-ui ? 102px : (root.wide ? 24px : 76px)) - (root.mini ? 72px : 0px) - self.height;
         border-radius: 23px * Palette.round;
         background: #33333ff2;
         drop-shadow-blur: 16px;

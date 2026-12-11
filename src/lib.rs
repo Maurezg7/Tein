@@ -5,6 +5,8 @@ mod art;
 mod download;
 mod eq;
 mod library;
+mod lyrics;
+mod m3u;
 mod meta;
 mod net;
 mod online;
@@ -12,6 +14,7 @@ mod paths;
 mod platform;
 mod player;
 mod store;
+mod wsz;
 
 #[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
 mod input_layout_tests;

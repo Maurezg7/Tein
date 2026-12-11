@@ -34,16 +34,63 @@ export component Depth inherits Rectangle {
     background: root.pressed ? @linear-gradient(180deg, #00000038 0%, #00000000 60%, #ffffff10 100%) : @linear-gradient(180deg, #ffffff2e 0%, #ffffff00 46%, #00000000 54%, #00000038 100%);
 }
 
-/// Spectrum-analyser bars for skin displays.
+/// Real-time spectrum analyser (with falling peaks) and oscilloscope for Winamp displays.
 export component Spectrum inherits Rectangle {
     in property <bool> active;
-    in property <int> bars: 12;
-    for i in root.bars: Rectangle {
-        x: i * root.width / root.bars;
-        width: root.width / root.bars - 2px;
-        background: @linear-gradient(0deg, Palette.lcd-text 0%, Palette.accent 100%);
-        height: root.active ? root.height * (0.15 + 0.85 * abs(sin((animation-tick() / 1ms * (0.25 + mod(i * 7, 5) * 0.07) + i * 53) * 1deg))) : 2px;
-        y: root.height - self.height;
+    in property <[float]> levels;
+    in property <[float]> peaks;
+    in property <[float]> wave;
+    in property <int> mode: 0;
+    in property <int> bars: 20;
+    callback toggled();
+    clip: true;
+    TouchArea {
+        clicked => { root.toggled(); }
+    }
+    if root.mode == 0: Rectangle {
+        width: 100%;
+        height: 100%;
+        for v[i] in root.levels: Rectangle {
+            property <int> count: max(1, root.levels.length);
+            property <length> bw: root.width / count;
+            property <float> h: root.active ? clamp(v, 0.02, 1.0) : 0.03;
+            x: i * bw;
+            width: max(2px, bw - 2px);
+            height: root.height * h;
+            y: root.height - self.height;
+            background: @linear-gradient(0deg, Palette.vis-low 0%, Palette.vis-mid 65%, Palette.vis-top 100%);
+        }
+        for p[i] in root.peaks: Rectangle {
+            property <int> count: max(1, root.peaks.length);
+            property <length> bw: root.width / count;
+            visible: root.active && p > 0.04;
+            x: i * bw;
+            width: max(2px, bw - 2px);
+            height: 2px;
+            y: max(0px, root.height * (1.0 - clamp(p, 0.0, 1.0)) - 2px);
+            background: Palette.vis-peak;
+        }
+    }
+    if root.mode == 1: Rectangle {
+        width: 100%;
+        height: 100%;
+        Rectangle {
+            x: 0;
+            y: root.height / 2;
+            width: 100%;
+            height: 1px;
+            background: Palette.vis-osc.with-alpha(0.25);
+        }
+        for s[i] in root.wave: Rectangle {
+            property <int> count: max(1, root.wave.length);
+            property <length> sw: root.width / count;
+            property <float> val: root.active ? clamp(s, -1.0, 1.0) : 0.0;
+            x: i * sw;
+            width: max(2px, sw);
+            height: max(2px, abs(val) * (root.height * 0.45));
+            y: val >= 0 ? root.height / 2 - self.height : root.height / 2;
+            background: Palette.vis-osc;
+        }
     }
 }
 

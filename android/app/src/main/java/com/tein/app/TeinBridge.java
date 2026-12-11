@@ -18,6 +18,7 @@ public final class TeinBridge {
     public static final int ACTION_RESCAN = 10;
     public static final int ACTION_FOLDER = 11;
     public static final int ACTION_IMAGE = 12;
+    public static final int ACTION_FILE = 13;
 
     private static final ConcurrentLinkedQueue<Long> ACTIONS = new ConcurrentLinkedQueue<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -25,6 +26,7 @@ public final class TeinBridge {
     static java.lang.ref.WeakReference<MainActivity> activity = new java.lang.ref.WeakReference<>(null);
     static volatile String pickedFolder = "";
     static volatile String pickedImage = "";
+    static volatile String pickedFile = "";
 
     static volatile String title = "";
     static volatile String artist = "";
@@ -72,6 +74,7 @@ public final class TeinBridge {
             durationMs = duration;
             Context c = app;
             if (c == null) return;
+            TeinWidget.refreshAll(c);
             PlaybackService service = PlaybackService.instance;
             if (title.isEmpty()) {
                 if (service != null) service.stopSelf();
@@ -146,6 +149,30 @@ public final class TeinBridge {
     public static String takeImage() {
         String f = pickedImage;
         pickedImage = "";
+        return f;
+    }
+
+    /** Opens the system file picker for .wsz skins or .m3u playlists; arrives as ACTION_FILE. */
+    public static void pickFile() {
+        MAIN.post(() -> {
+            MainActivity a = activity.get();
+            if (a == null) return;
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .setType("*/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE);
+                a.startActivityForResult(i, MainActivity.PICK_FILE);
+            } catch (RuntimeException e) {
+                android.util.Log.w("tein", "Sin selector de archivos", e);
+                pickedFile = "";
+                push(ACTION_FILE);
+            }
+        });
+    }
+
+    public static String takeFile() {
+        String f = pickedFile;
+        pickedFile = "";
         return f;
     }
 

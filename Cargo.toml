@@ -1,13 +1,13 @@
 [package]
 name = "tein"
-version = "1.6.2"
+version = "1.7.0"
 edition = "2024"
 description = "Reproductor de música multiplataforma hecho en Rust"
 license = "MIT"
 
 # Android build number: raise it with every release.
 [package.metadata.android]
-version_code = 12
+version_code = 13
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -28,7 +28,8 @@ httpdate = "1.0.3"
 log = "0.4"
 fastrand = "2"
 rusty-chromaprint = "0.3"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+flate2 = "1"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 dirs = "6"

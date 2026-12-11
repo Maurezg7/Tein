@@ -13,6 +13,9 @@ pub enum Cmd {
     Prev,
     Seek(f32),
     Volume(f32),
+    Speed(f32),
+    Balance(f32),
+    Crossfade(u8),
     Shuffle,
     Repeat,
     Enqueue(Track),
@@ -36,6 +39,12 @@ pub struct Snapshot {
     pub shuffle: bool,
     pub repeat: u8,
     pub volume: f32,
+    pub speed: f32,
+    pub balance: f32,
+    pub crossfade: u8,
+    pub bitrate_kbps: u32,
+    pub sample_rate_hz: u32,
+    pub channels: u8,
 }
 
 pub enum Event {
@@ -45,6 +54,7 @@ pub enum Event {
     Rescan,
     FolderPicked,
     ImagePicked,
+    FilePicked,
     SleepDone,
 }
 
@@ -65,9 +75,12 @@ pub fn spawn(
     std::thread::Builder::new()
         .name("player".into())
         .spawn(move || {
+            crate::eq::set_balance(settings.balance);
             let mut engine = Engine {
                 device: None,
                 sink: None,
+                fading: None,
+                fade_in: None,
                 queue: vec![],
                 original: vec![],
                 index: 0,
@@ -75,6 +88,12 @@ pub fn spawn(
                 shuffle: settings.shuffle,
                 repeat: settings.repeat.min(2),
                 volume: settings.volume.clamp(0.0, 1.0),
+                speed: settings.speed.clamp(0.5, 2.0),
+                balance: settings.balance.clamp(-1.0, 1.0),
+                crossfade: settings.crossfade.min(12),
+                bitrate_kbps: 0,
+                sample_rate_hz: 44100,
+                channels: 2,
                 duration: 0.0,
                 cover: None,
                 parked: None,
@@ -92,6 +111,8 @@ pub fn spawn(
 struct Engine {
     device: Option<rodio::MixerDeviceSink>,
     sink: Option<rodio::Player>,
+    fading: Option<(rodio::Player, std::time::Instant, f32)>,
+    fade_in: Option<(std::time::Instant, f32)>,
     queue: Vec<Track>,
     original: Vec<Track>,
     index: usize,
@@ -99,6 +120,12 @@ struct Engine {
     shuffle: bool,
     repeat: u8,
     volume: f32,
+    speed: f32,
+    balance: f32,
+    crossfade: u8,
+    bitrate_kbps: u32,
+    sample_rate_hz: u32,
+    channels: u8,
     duration: f32,
     cover: Option<String>,
     /// Position kept while the audio output is released to another app.
@@ -112,7 +139,12 @@ struct Engine {
 impl Engine {
     fn run(&mut self, rx: Receiver<Cmd>) {
         loop {
-            match rx.recv_timeout(Duration::from_millis(250)) {
+            let wait = if self.fading.is_some() || self.fade_in.is_some() {
+                Duration::from_millis(50)
+            } else {
+                Duration::from_millis(200)
+            };
+            match rx.recv_timeout(wait) {
                 Ok(cmd) => self.handle(cmd),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -152,6 +184,7 @@ impl Engine {
                     platform::ACTION_RESCAN => (self.on_event)(Event::Rescan),
                     platform::ACTION_FOLDER => (self.on_event)(Event::FolderPicked),
                     platform::ACTION_IMAGE => (self.on_event)(Event::ImagePicked),
+                    platform::ACTION_FILE => (self.on_event)(Event::FilePicked),
                     _ => {}
                 }
             }
@@ -169,6 +202,7 @@ impl Engine {
                 }
                 (self.on_event)(Event::SleepDone);
             }
+            self.update_crossfade();
             if self.playing && self.sink.as_ref().is_some_and(|s| s.empty()) {
                 self.finished();
             }
@@ -194,9 +228,12 @@ impl Engine {
     fn park(&mut self) {
         let pos = self.position();
         self.sink = None;
+        self.fading = None;
+        self.fade_in = None;
         self.device = None;
         self.parked = Some(pos);
         self.playing = false;
+        crate::eq::clear_vis();
         self.changed();
     }
 
@@ -237,11 +274,18 @@ impl Engine {
             Cmd::Toggle => match &self.sink {
                 Some(sink) if self.playing => {
                     sink.pause();
+                    if let Some((f, _, _)) = &self.fading {
+                        f.pause();
+                    }
                     self.playing = false;
+                    crate::eq::clear_vis();
                     self.changed();
                 }
                 Some(sink) => {
                     sink.play();
+                    if let Some((f, _, _)) = &self.fading {
+                        f.play();
+                    }
                     self.playing = true;
                     self.changed();
                 }
@@ -270,6 +314,22 @@ impl Engine {
                 if let Some(s) = &self.sink {
                     s.set_volume(self.volume);
                 }
+                self.changed();
+            }
+            Cmd::Speed(sp) => {
+                self.speed = sp.clamp(0.5, 2.0);
+                if let Some(s) = &self.sink {
+                    s.set_speed(self.speed);
+                }
+                self.changed();
+            }
+            Cmd::Balance(b) => {
+                self.balance = b.clamp(-1.0, 1.0);
+                crate::eq::set_balance(self.balance);
+                self.changed();
+            }
+            Cmd::Crossfade(secs) => {
+                self.crossfade = secs.min(12);
                 self.changed();
             }
             Cmd::Shuffle => {
@@ -391,10 +451,11 @@ impl Engine {
                 return;
             };
             match self.open(&track) {
-                Ok((sink, duration)) => {
+                Ok((sink, duration, info)) => {
                     sink.pause();
                     self.sink = Some(sink);
                     self.duration = duration;
+                    (self.bitrate_kbps, self.sample_rate_hz, self.channels) = info;
                 }
                 Err(e) => {
                     (self.on_event)(Event::Error(e));
@@ -448,8 +509,64 @@ impl Engine {
             }
             _ => {
                 self.sink = None;
+                self.fading = None;
+                self.fade_in = None;
                 self.playing = false;
+                crate::eq::clear_vis();
                 self.changed();
+            }
+        }
+    }
+
+    fn update_crossfade(&mut self) {
+        let now = std::time::Instant::now();
+        if let Some((old, started, dur)) = &self.fading {
+            let t = (now.duration_since(*started).as_secs_f32() / *dur).clamp(0.0, 1.0);
+            old.set_volume(self.volume * (1.0 - t));
+            if t >= 1.0 || old.empty() {
+                self.fading = None;
+            }
+        }
+        if let Some((started, dur)) = self.fade_in {
+            let t = (now.duration_since(started).as_secs_f32() / dur).clamp(0.0, 1.0);
+            if let Some(s) = &self.sink {
+                s.set_volume(self.volume * t);
+            }
+            if t >= 1.0 {
+                self.fade_in = None;
+            }
+        }
+        if !self.playing || self.crossfade == 0 || self.fading.is_some() {
+            return;
+        }
+        let fade = self.crossfade as f32;
+        if self.duration <= fade * 1.5 {
+            return;
+        }
+        let remaining = self.duration - self.position();
+        if remaining > 0.1 && remaining <= fade {
+            let next_idx = match self.repeat {
+                2 => Some(self.index),
+                _ if self.index + 1 < self.queue.len() => Some(self.index + 1),
+                1 if !self.queue.is_empty() => Some(0),
+                _ => None,
+            };
+            if let Some(idx) = next_idx {
+                let track = self.queue[idx].clone();
+                if let Ok((new_sink, dur, info)) = self.open(&track) {
+                    new_sink.set_volume(0.0);
+                    let fade_dur = remaining.clamp(0.5, fade);
+                    if let Some(old) = self.sink.take() {
+                        self.fading = Some((old, now, fade_dur));
+                    }
+                    self.fade_in = Some((now, fade_dur));
+                    self.index = idx;
+                    self.sink = Some(new_sink);
+                    self.duration = dur;
+                    (self.bitrate_kbps, self.sample_rate_hz, self.channels) = info;
+                    self.cover = cover_file(&track.path);
+                    self.changed();
+                }
             }
         }
     }
@@ -460,11 +577,14 @@ impl Engine {
             return;
         };
         self.sink = None;
+        self.fading = None;
+        self.fade_in = None;
         self.parked = None;
         match self.open(&track) {
-            Ok((sink, dur)) => {
+            Ok((sink, dur, info)) => {
                 self.sink = Some(sink);
                 self.duration = dur;
+                (self.bitrate_kbps, self.sample_rate_hz, self.channels) = info;
                 self.playing = true;
                 self.cover = cover_file(&track.path);
                 self.changed();
@@ -485,7 +605,8 @@ impl Engine {
         }
     }
 
-    fn open(&mut self, track: &Track) -> Result<(rodio::Player, f32), String> {
+    #[allow(clippy::type_complexity)]
+    fn open(&mut self, track: &Track) -> Result<(rodio::Player, f32, (u32, u32, u8)), String> {
         use rodio::Source;
         if self.device.is_none() {
             let mut device =
@@ -494,16 +615,27 @@ impl Engine {
             self.device = Some(device);
         }
         let file = std::fs::File::open(&track.path).map_err(|e| e.to_string())?;
+        let file_len = file.metadata().map(|m| m.len()).unwrap_or(0);
         let decoder = rodio::Decoder::try_from(file).map_err(|e| e.to_string())?;
+        let sample_rate = decoder.sample_rate().get();
+        let channels = decoder.channels().get() as u8;
         let dur = decoder
             .total_duration()
             .map(|d| d.as_secs_f32())
             .filter(|d| *d > 0.0)
             .unwrap_or(track.duration_secs as f32);
+        let bitrate = probe_bitrate(&track.path).unwrap_or_else(|| {
+            if dur > 0.5 {
+                ((file_len * 8) as f32 / dur / 1000.0) as u32
+            } else {
+                0
+            }
+        });
         let sink = rodio::Player::connect_new(self.device.as_ref().unwrap().mixer());
         sink.set_volume(self.volume);
+        sink.set_speed(self.speed);
         sink.append(crate::eq::Equalizer::new(decoder));
-        Ok((sink, dur))
+        Ok((sink, dur, (bitrate, sample_rate, channels)))
     }
 
     fn publish_media(&self) {
@@ -537,6 +669,9 @@ impl Engine {
             volume: self.volume,
             shuffle: self.shuffle,
             repeat: self.repeat,
+            speed: self.speed,
+            balance: self.balance,
+            crossfade: self.crossfade,
         });
         (self.on_event)(Event::Changed(Snapshot {
             current,
@@ -547,8 +682,20 @@ impl Engine {
             shuffle: self.shuffle,
             repeat: self.repeat,
             volume: self.volume,
+            speed: self.speed,
+            balance: self.balance,
+            crossfade: self.crossfade,
+            bitrate_kbps: self.bitrate_kbps,
+            sample_rate_hz: self.sample_rate_hz,
+            channels: self.channels,
         }));
     }
+}
+
+fn probe_bitrate(path: &str) -> Option<u32> {
+    use lofty::prelude::AudioFile;
+    let tagged = lofty::probe::Probe::open(path).ok()?.read().ok()?;
+    tagged.properties().audio_bitrate()
 }
 
 fn cover_cache(path: &str, ext: &str) -> std::path::PathBuf {

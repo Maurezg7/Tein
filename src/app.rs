@@ -4,7 +4,7 @@ use crate::library::{self, Track};
 use crate::online::{self, OnlineTrack};
 use crate::player::{self, Cmd, Event, PlayerHandle, Snapshot};
 use crate::store::{self, FAVORITES, Playlist};
-use crate::{AppWindow, DownloadItem, GroupItem, OnlineItem, Palette, State, TrackItem};
+use crate::{AppWindow, DownloadItem, GroupItem, OnlineItem, Palette, State, Theme, TrackItem};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,6 +29,7 @@ enum MenuAction {
     PlayGroup,
     ShuffleGroup,
     DeleteList,
+    ExportM3u,
     FillMeta,
     FillGroupMeta,
     FolderDefault,
@@ -39,6 +40,13 @@ enum MenuAction {
     EditGroup,
     PickGroupCover,
     RemoveGroupCover,
+}
+
+/// What the generic file being picked will be used for.
+#[derive(Clone, Copy)]
+enum FilePickKind {
+    Wsz,
+    M3u,
 }
 
 /// What the image being picked will be used for.
@@ -133,8 +141,13 @@ struct Core {
     /// Downloads waiting for the user to choose a folder: (search generation, result indexes).
     pending_downloads: Option<(u64, Vec<usize>)>,
     cover_target: Option<CoverTarget>,
+    file_pick: Option<FilePickKind>,
     edit_group: Option<(i32, String)>,
     custom_art: std::collections::HashMap<String, Option<slint::Image>>,
+    lyrics: Vec<crate::lyrics::LyricLine>,
+    vis_peaks: [f32; crate::eq::SPEC_BARS],
+    marquee_full: String,
+    marquee_tick: u32,
 }
 
 thread_local! {
@@ -221,18 +234,41 @@ pub fn run() -> Result<(), slint::PlatformError> {
         }
     });
     with(|ui, core| {
-        crate::eq::set_gains(core.prefs.eq);
-        ui.global::<State>().set_eq_presets(model(
+        let bands = core.prefs.eq_bands();
+        core.prefs.eq = bands.to_vec();
+        crate::eq::set_gains(bands);
+        crate::eq::set_preamp(core.prefs.preamp);
+        let st = ui.global::<State>();
+        st.set_eq_presets(model(
             crate::eq::PRESETS
                 .iter()
                 .map(|p| p.0.into())
                 .collect::<Vec<slint::SharedString>>(),
         ));
         show_eq(ui, core);
+        st.set_preamp(core.prefs.preamp);
+        st.set_sort_label(sort_label(core.prefs.sort_mode).into());
+        st.set_vis_mode(core.prefs.vis_mode);
+        st.set_time_remaining(core.prefs.time_remaining);
+        st.set_windowshade(core.prefs.windowshade);
+        st.set_spectrum(model(vec![0.0; crate::eq::SPEC_BARS]));
+        st.set_peaks(model(vec![0.0; crate::eq::SPEC_BARS]));
+        st.set_osc(model(vec![0.0; crate::eq::OSC_POINTS]));
         ui.global::<Palette>().set_theme(core.prefs.theme);
-        ui.global::<State>()
-            .set_download_dir(folder_label(&crate::paths::download_dir()).into());
+        if let Some(wsz_path) = core.prefs.wsz_skin.clone() {
+            if let Ok(skin) = crate::wsz::load_skin(std::path::Path::new(&wsz_path)) {
+                apply_wsz_skin(ui, &skin);
+            }
+        }
+        refresh_wsz_list(ui, core);
+        st.set_download_dir(folder_label(&crate::paths::download_dir()).into());
     });
+    let vis_timer = slint::Timer::default();
+    vis_timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(50),
+        || with(update_vis_tick),
+    );
     with(refresh_library);
     rescan();
     bind(&ui);
@@ -565,10 +601,107 @@ fn bind(ui: &AppWindow) {
             choose_folder(ui, core);
         })
     });
+    st.on_cycle_sort(|| {
+        with(|ui, core| {
+            core.prefs.sort_mode = (core.prefs.sort_mode + 1) % 4;
+            store::save_prefs(&core.prefs);
+            let label = sort_label(core.prefs.sort_mode);
+            ui.global::<State>().set_sort_label(label.into());
+            refresh_library(ui, core);
+            toast(ui, core, format!("Orden: {label}"));
+        })
+    });
+    st.on_import_m3u(|| {
+        with(|ui, core| {
+            if crate::platform::pick_file() {
+                core.file_pick = Some(FilePickKind::M3u);
+            } else {
+                toast(ui, core, "No se pudo abrir el selector de archivos".into());
+            }
+        })
+    });
+    st.on_toggle_time_mode(|| {
+        with(|ui, core| {
+            core.prefs.time_remaining = !core.prefs.time_remaining;
+            store::save_prefs(&core.prefs);
+            ui.global::<State>()
+                .set_time_remaining(core.prefs.time_remaining);
+        })
+    });
+    st.on_toggle_vis(|| {
+        with(|ui, core| {
+            core.prefs.vis_mode = (core.prefs.vis_mode + 1) % 2;
+            store::save_prefs(&core.prefs);
+            ui.global::<State>().set_vis_mode(core.prefs.vis_mode);
+        })
+    });
+    st.on_toggle_windowshade(|| {
+        with(|ui, core| {
+            core.prefs.windowshade = !core.prefs.windowshade;
+            store::save_prefs(&core.prefs);
+            ui.global::<State>().set_windowshade(core.prefs.windowshade);
+        })
+    });
+    st.on_cycle_speed(|| {
+        with(|ui, core| {
+            let cur = ui.global::<State>().get_speed();
+            let next = if cur < 0.9 {
+                1.0
+            } else if cur < 1.15 {
+                1.25
+            } else if cur < 1.4 {
+                1.5
+            } else if cur < 1.8 {
+                2.0
+            } else {
+                0.75
+            };
+            send(Cmd::Speed(next));
+            toast(ui, core, format!("Velocidad {next}x"));
+        })
+    });
+    st.on_set_balance(|v| {
+        let snapped = if v.abs() < 0.05 {
+            0.0
+        } else {
+            v.clamp(-1.0, 1.0)
+        };
+        send(Cmd::Balance(snapped));
+    });
+    st.on_cycle_crossfade(|| {
+        with(|ui, core| {
+            let cur = ui.global::<State>().get_crossfade();
+            let next: u8 = match cur {
+                0 => 2,
+                2 => 4,
+                4 => 6,
+                6 => 8,
+                _ => 0,
+            };
+            send(Cmd::Crossfade(next));
+            let msg = if next == 0 {
+                "Crossfade desactivado".to_string()
+            } else {
+                format!("Crossfade: {next}s entre canciones")
+            };
+            toast(ui, core, msg);
+        })
+    });
+    st.on_set_preamp(|db| {
+        with(|ui, core| {
+            let db = db.round().clamp(-crate::eq::MAX_DB, crate::eq::MAX_DB);
+            core.prefs.preamp = db;
+            crate::eq::set_preamp(db);
+            store::save_prefs(&core.prefs);
+            ui.global::<State>().set_preamp(db);
+        })
+    });
     st.on_set_eq(|band, gain| {
         with(|ui, core| {
-            if let Some(slot) = core.prefs.eq.get_mut(band as usize) {
+            let mut bands = core.prefs.eq_bands();
+            if let Some(slot) = bands.get_mut(band as usize) {
                 *slot = gain.round().clamp(-crate::eq::MAX_DB, crate::eq::MAX_DB);
+                core.prefs.eq = bands.to_vec();
                 apply_eq(ui, core);
             }
         })
@@ -576,17 +709,77 @@ fn bind(ui: &AppWindow) {
     st.on_set_eq_preset(|i| {
         with(|ui, core| {
             if let Some(preset) = crate::eq::PRESETS.get(i as usize) {
-                core.prefs.eq = preset.1;
+                core.prefs.eq = preset.1.to_vec();
                 apply_eq(ui, core);
             }
         })
     });
     st.on_set_theme(|i| {
         with(|ui, core| {
+            clear_wsz_skin(ui);
             ui.global::<Palette>().set_theme(i);
             core.prefs.theme = i;
+            core.prefs.wsz_skin = None;
             store::save_prefs(&core.prefs);
+            refresh_wsz_list(ui, core);
             refresh_now_art(ui, core);
+        })
+    });
+    st.on_import_wsz(|| {
+        with(|ui, core| {
+            if crate::platform::pick_file() {
+                core.file_pick = Some(FilePickKind::Wsz);
+            } else {
+                toast(ui, core, "No se pudo abrir el selector de archivos".into());
+            }
+        })
+    });
+    st.on_select_wsz(|name| {
+        with(|ui, core| {
+            let target = crate::wsz::list_skins().into_iter().find(|p| {
+                p.file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| s == name.as_str())
+            });
+            let Some(path) = target else {
+                toast(ui, core, "No se encontró esa skin .wsz".into());
+                return;
+            };
+            match crate::wsz::load_skin(&path) {
+                Ok(skin) => {
+                    apply_wsz_skin(ui, &skin);
+                    core.prefs.wsz_skin = Some(path.to_string_lossy().into_owned());
+                    store::save_prefs(&core.prefs);
+                    refresh_wsz_list(ui, core);
+                    refresh_now_art(ui, core);
+                    toast(ui, core, format!("Skin aplicada: {}", skin.name));
+                }
+                Err(e) => toast(ui, core, e),
+            }
+        })
+    });
+    st.on_delete_wsz(|name| {
+        with(|ui, core| {
+            let target = crate::wsz::list_skins().into_iter().find(|p| {
+                p.file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| s == name.as_str())
+            });
+            if let Some(path) = target {
+                let was_active = core
+                    .prefs
+                    .wsz_skin
+                    .as_deref()
+                    .is_some_and(|p| std::path::Path::new(p) == path);
+                let _ = std::fs::remove_file(&path);
+                if was_active {
+                    clear_wsz_skin(ui);
+                    core.prefs.wsz_skin = None;
+                    store::save_prefs(&core.prefs);
+                }
+                refresh_wsz_list(ui, core);
+                toast(ui, core, format!("Skin eliminada: {name}"));
+            }
         })
     });
     st.on_clear_downloads(|| {
@@ -641,12 +834,16 @@ fn refresh_library(ui: &AppWindow, core: &mut Core) {
         .map(|t| t.path.clone());
 
     let tracks: Vec<Track> = match (core.view, &core.group) {
-        (0, _) => core
-            .library
-            .iter()
-            .filter(|t| matches(t))
-            .cloned()
-            .collect(),
+        (0, _) => {
+            let mut v: Vec<Track> = core
+                .library
+                .iter()
+                .filter(|t| matches(t))
+                .cloned()
+                .collect();
+            sort_tracks(&mut v, core.prefs.sort_mode);
+            v
+        }
         (1, Some(g)) => core
             .library
             .iter()
@@ -676,6 +873,16 @@ fn refresh_library(ui: &AppWindow, core: &mut Core) {
                     .collect()
             })
             .unwrap_or_default(),
+        (4, Some(g)) => {
+            let mut v: Vec<Track> = core
+                .library
+                .iter()
+                .filter(|t| folder_key(&t.path) == *g && matches(t))
+                .cloned()
+                .collect();
+            sort_tracks(&mut v, core.prefs.sort_mode);
+            v
+        }
         _ => vec![],
     };
 
@@ -700,10 +907,18 @@ fn refresh_library(ui: &AppWindow, core: &mut Core) {
             let mut map: std::collections::BTreeMap<String, (String, usize, Option<String>)> =
                 Default::default();
             for t in core.library.iter().filter(|t| matches(t)) {
-                let key = if core.view == 1 { &t.artist } else { &t.album };
+                let owned_folder;
+                let key = if core.view == 1 {
+                    t.artist.as_str()
+                } else if core.view == 2 {
+                    t.album.as_str()
+                } else {
+                    owned_folder = folder_key(&t.path);
+                    owned_folder.as_str()
+                };
                 let entry = map
                     .entry(key.to_lowercase())
-                    .or_insert_with(|| (key.clone(), 0, None));
+                    .or_insert_with(|| (key.to_string(), 0, None));
                 entry.1 += 1;
                 if entry.2.is_none() {
                     let k = art::key(t);
@@ -893,16 +1108,18 @@ fn open_group_menu(ui: &AppWindow, core: &mut Core, key: String) {
             actions.push((MenuAction::PickGroupCover, "Cambiar portada…"));
             actions.push((MenuAction::RemoveGroupCover, "Quitar portada"));
         }
-        _ => {
+        3 => {
             if key != FAVORITES {
                 actions.push((MenuAction::EditGroup, "Renombrar lista…"));
             }
+            actions.push((MenuAction::ExportM3u, "Exportar como .m3u"));
             actions.push((MenuAction::PickGroupCover, "Cambiar portada…"));
             actions.push((MenuAction::RemoveGroupCover, "Quitar portada"));
             if key != FAVORITES {
                 actions.push((MenuAction::DeleteList, "Eliminar lista"));
             }
         }
+        _ => {}
     }
     core.menu_group = Some(key.clone());
     core.menu_track = None;
@@ -1362,6 +1579,27 @@ fn menu_action(ui: &AppWindow, core: &mut Core, i: usize) {
                 refresh_library(ui, core);
             }
         }
+        MenuAction::ExportM3u => {
+            if let Some(name) = &core.menu_group
+                && let Some(pl) = core.playlists.iter().find(|p| &p.name == name)
+            {
+                let safe: String = name
+                    .chars()
+                    .map(|c| {
+                        if c.is_alphanumeric() || c == ' ' || c == '-' {
+                            c
+                        } else {
+                            '_'
+                        }
+                    })
+                    .collect();
+                let dest = crate::paths::download_dir().join(format!("{}.m3u", safe.trim()));
+                match crate::m3u::export_m3u(pl, &core.library, &dest) {
+                    Ok(()) => toast(ui, core, format!("Lista exportada a {}", dest.display())),
+                    Err(e) => toast(ui, core, format!("No se pudo exportar: {e}")),
+                }
+            }
+        }
     }
 }
 
@@ -1470,6 +1708,14 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
             st.set_duration(dur);
             st.set_position_text(online::format_duration(pos as u32).into());
             st.set_duration_text(online::format_duration(dur as u32).into());
+            let rem = (dur - pos).max(0.0) as u32;
+            st.set_remaining_text(format!("-{}", online::format_duration(rem)).into());
+            if !core.lyrics.is_empty() {
+                let idx = crate::lyrics::active_index(&core.lyrics, pos);
+                if st.get_lyric_active() != idx {
+                    st.set_lyric_active(idx);
+                }
+            }
         }
         Event::Error(e) => toast(ui, core, e),
         // Core is borrowed here; rescan borrows it again, so defer it.
@@ -1491,6 +1737,69 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
             match core.cover_target.take() {
                 Some(target) if !path.is_empty() => use_picked_image(ui, core, path, target),
                 _ => toast(ui, core, "No se seleccionó una imagen".into()),
+            }
+        }
+        Event::FilePicked => {
+            let path = crate::platform::take_file();
+            let kind = core.file_pick.take();
+            if path.is_empty() {
+                toast(ui, core, "No se seleccionó ningún archivo".into());
+                return;
+            }
+            let p = std::path::Path::new(&path);
+            let ext = p
+                .extension()
+                .and_then(|s| s.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let effective = kind.unwrap_or_else(|| {
+                if ext == "m3u" || ext == "m3u8" {
+                    FilePickKind::M3u
+                } else {
+                    FilePickKind::Wsz
+                }
+            });
+            match effective {
+                FilePickKind::Wsz => match crate::wsz::import_skin(p) {
+                    Ok(skin) => {
+                        apply_wsz_skin(ui, &skin);
+                        core.prefs.wsz_skin = Some(skin.path.to_string_lossy().into_owned());
+                        store::save_prefs(&core.prefs);
+                        refresh_wsz_list(ui, core);
+                        refresh_now_art(ui, core);
+                        toast(ui, core, format!("Skin importada: {}", skin.name));
+                    }
+                    Err(e) => toast(ui, core, e),
+                },
+                FilePickKind::M3u => match crate::m3u::import_m3u(p, &core.library) {
+                    Ok((name, paths)) => {
+                        if paths.is_empty() {
+                            toast(
+                                ui,
+                                core,
+                                "La lista .m3u no coincide con canciones en tu biblioteca".into(),
+                            );
+                        } else {
+                            let count = paths.len();
+                            if let Some(pl) = core.playlists.iter_mut().find(|p| p.name == name) {
+                                pl.paths = paths;
+                            } else {
+                                core.playlists.push(Playlist {
+                                    name: name.clone(),
+                                    paths,
+                                });
+                            }
+                            store::save_playlists(&core.playlists);
+                            refresh_library(ui, core);
+                            toast(
+                                ui,
+                                core,
+                                format!("Lista \"{name}\" importada ({count} temas)"),
+                            );
+                        }
+                    }
+                    Err(e) => toast(ui, core, format!("No se pudo importar .m3u: {e}")),
+                },
             }
         }
         Event::Changed(snap) => {
@@ -1522,6 +1831,52 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
             st.set_shuffle(snap.shuffle);
             st.set_repeat_mode(snap.repeat as i32);
             st.set_volume(snap.volume);
+            st.set_speed(snap.speed);
+            st.set_balance(snap.balance);
+            st.set_crossfade(snap.crossfade as i32);
+            st.set_bitrate_text(
+                if snap.bitrate_kbps > 0 {
+                    snap.bitrate_kbps.to_string()
+                } else {
+                    "—".into()
+                }
+                .into(),
+            );
+            st.set_khz_text(
+                if snap.sample_rate_hz > 0 {
+                    (snap.sample_rate_hz / 1000).to_string()
+                } else {
+                    "44".into()
+                }
+                .into(),
+            );
+            st.set_stereo(snap.channels != 1);
+            if changed_track {
+                if let Some(t) = &snap.current {
+                    core.marquee_full = format!(
+                        "{} — {} ({})   ***   ",
+                        t.artist,
+                        t.title,
+                        online::format_duration(t.duration_secs)
+                    );
+                    core.marquee_tick = 0;
+                    st.set_marquee_text(core.marquee_full.clone().into());
+                    core.lyrics = crate::lyrics::load_for_track(&t.path);
+                    st.set_lyrics(model(
+                        core.lyrics
+                            .iter()
+                            .map(|l| SharedString::from(l.text.as_str()))
+                            .collect::<Vec<_>>(),
+                    ));
+                    st.set_lyric_active(-1);
+                } else {
+                    core.marquee_full.clear();
+                    st.set_marquee_text("".into());
+                    core.lyrics.clear();
+                    st.set_lyrics(model(Vec::<SharedString>::new()));
+                    st.set_lyric_active(-1);
+                }
+            }
             core.snapshot = Some(snap);
             refresh_queue(ui, core);
             if changed_track {
@@ -1655,16 +2010,168 @@ fn refresh_online(ui: &AppWindow, core: &Core) {
 }
 
 fn apply_eq(ui: &AppWindow, core: &mut Core) {
-    crate::eq::set_gains(core.prefs.eq);
+    crate::eq::set_gains(core.prefs.eq_bands());
     store::save_prefs(&core.prefs);
     show_eq(ui, core);
 }
 
 fn show_eq(ui: &AppWindow, core: &Core) {
     let st = ui.global::<State>();
-    st.set_eq(model(core.prefs.eq.to_vec()));
-    let preset = crate::eq::PRESETS.iter().position(|p| p.1 == core.prefs.eq);
+    let bands = core.prefs.eq_bands();
+    st.set_eq(model(bands.to_vec()));
+    let preset = crate::eq::PRESETS.iter().position(|p| p.1 == bands);
     st.set_eq_preset(preset.map_or(-1, |p| p as i32));
+}
+
+fn sort_label(mode: i32) -> &'static str {
+    match mode {
+        1 => "Recientes",
+        2 => "Artista",
+        3 => "Duración",
+        _ => "A–Z",
+    }
+}
+
+fn sort_tracks(tracks: &mut [Track], mode: i32) {
+    match mode {
+        1 => tracks.sort_by(|a, b| {
+            let ma = std::fs::metadata(&a.path).and_then(|m| m.modified()).ok();
+            let mb = std::fs::metadata(&b.path).and_then(|m| m.modified()).ok();
+            mb.cmp(&ma)
+                .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+        }),
+        2 => tracks.sort_by_cached_key(|t| (t.artist.to_lowercase(), t.title.to_lowercase())),
+        3 => tracks.sort_by(|a, b| {
+            b.duration_secs
+                .cmp(&a.duration_secs)
+                .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+        }),
+        _ => tracks.sort_by_cached_key(|t| t.title.to_lowercase()),
+    }
+}
+
+fn folder_key(path: &str) -> String {
+    let parent = std::path::Path::new(path)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new(""));
+    let label = folder_label(parent);
+    if label.is_empty() {
+        "Carpeta raíz".to_string()
+    } else {
+        label
+    }
+}
+
+fn rgb_color(c: [u8; 3]) -> slint::Color {
+    slint::Color::from_rgb_u8(c[0], c[1], c[2])
+}
+
+fn apply_wsz_skin(ui: &AppWindow, skin: &crate::wsz::WszSkin) {
+    let pal = ui.global::<Palette>();
+    pal.set_custom_theme(Theme {
+        name: skin.name.clone().into(),
+        bg: rgb_color(skin.bg),
+        bg_2: rgb_color(skin.bg2),
+        surface: rgb_color(skin.surface),
+        surface_2: rgb_color(skin.surface2),
+        surface_3: rgb_color(skin.surface3),
+        accent: rgb_color(skin.accent),
+        text: rgb_color(skin.text),
+        muted: rgb_color(skin.muted),
+        on_accent: rgb_color(skin.on_accent),
+        round: 0.0,
+        gloss: false,
+        light: false,
+        skin: true,
+    });
+    pal.set_custom_lcd(rgb_color(skin.lcd_bg));
+    pal.set_custom_lcd_text(rgb_color(skin.lcd_text));
+    pal.set_vis_peak(rgb_color(skin.vis_peak));
+    pal.set_vis_top(rgb_color(skin.vis_top));
+    pal.set_vis_mid(rgb_color(skin.vis_mid));
+    pal.set_vis_low(rgb_color(skin.vis_low));
+    pal.set_vis_osc(rgb_color(skin.osc));
+    pal.set_custom_skin(true);
+}
+
+fn clear_wsz_skin(ui: &AppWindow) {
+    let pal = ui.global::<Palette>();
+    pal.set_custom_skin(false);
+    pal.set_vis_peak(slint::Color::from_rgb_u8(235, 235, 235));
+    pal.set_vis_top(slint::Color::from_rgb_u8(230, 55, 30));
+    pal.set_vis_mid(slint::Color::from_rgb_u8(235, 210, 40));
+    pal.set_vis_low(slint::Color::from_rgb_u8(30, 220, 60));
+    pal.set_vis_osc(slint::Color::from_rgb_u8(0, 240, 120));
+}
+
+fn refresh_wsz_list(ui: &AppWindow, core: &Core) {
+    let active = core
+        .prefs
+        .wsz_skin
+        .as_deref()
+        .and_then(|p| std::path::Path::new(p).file_stem())
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_string();
+    let names: Vec<SharedString> = crate::wsz::list_skins()
+        .into_iter()
+        .filter_map(|p| {
+            p.file_stem()
+                .and_then(|s| s.to_str())
+                .map(SharedString::from)
+        })
+        .collect();
+    let st = ui.global::<State>();
+    st.set_wsz_skins(model(names));
+    st.set_active_wsz(active.into());
+}
+
+fn update_vis_tick(ui: &AppWindow, core: &mut Core) {
+    let playing = core.snapshot.as_ref().is_some_and(|s| s.playing);
+    let st = ui.global::<State>();
+    let raw = if playing {
+        crate::eq::spectrum()
+    } else {
+        [0.0; crate::eq::SPEC_BARS]
+    };
+    let mut any_peak = false;
+    for (p, &v) in core.vis_peaks.iter_mut().zip(raw.iter()) {
+        if v >= *p {
+            *p = v;
+        } else {
+            *p = (*p - 0.035).max(0.0);
+        }
+        if *p > 0.005 {
+            any_peak = true;
+        }
+    }
+    if playing || any_peak {
+        st.set_spectrum(model(raw.to_vec()));
+        st.set_peaks(model(core.vis_peaks.to_vec()));
+        if st.get_vis_mode() == 1 {
+            let osc = if playing {
+                crate::eq::oscilloscope()
+            } else {
+                [0.0; crate::eq::OSC_POINTS]
+            };
+            st.set_osc(model(osc.to_vec()));
+        }
+    }
+    if playing && !core.marquee_full.is_empty() {
+        core.marquee_tick = core.marquee_tick.wrapping_add(1);
+        if core.marquee_tick.is_multiple_of(4) {
+            let chars: Vec<char> = core.marquee_full.chars().collect();
+            let n = chars.len();
+            if n > 0 {
+                let shift = ((core.marquee_tick / 4) as usize) % n;
+                let mut rotated = String::with_capacity(core.marquee_full.len());
+                for i in 0..n {
+                    rotated.push(chars[(shift + i) % n]);
+                }
+                st.set_marquee_text(rotated.into());
+            }
+        }
+    }
 }
 
 /// Shows internal storage as people know it instead of the raw mount point.

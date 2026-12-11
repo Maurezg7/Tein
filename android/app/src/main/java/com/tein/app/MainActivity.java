@@ -13,6 +13,7 @@ import java.util.List;
 public class MainActivity extends NativeActivity {
     static final int PICK_FOLDER = 2;
     static final int PICK_IMAGE = 3;
+    static final int PICK_FILE = 4;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,15 +55,34 @@ public class MainActivity extends NativeActivity {
         } else if (requestCode == PICK_IMAGE) {
             final android.net.Uri uri = data.getData();
             new Thread(() -> {
-                TeinBridge.pickedImage = copyToCache(uri);
+                TeinBridge.pickedImage = copyToCache(uri, "picked-image");
                 TeinBridge.push(TeinBridge.ACTION_IMAGE);
+            }).start();
+        } else if (requestCode == PICK_FILE) {
+            final android.net.Uri uri = data.getData();
+            new Thread(() -> {
+                TeinBridge.pickedFile = copyToCache(uri, displayName(uri, "picked-file"));
+                TeinBridge.push(TeinBridge.ACTION_FILE);
             }).start();
         }
     }
 
-    /** Copies a picked image into the cache so native code can read it by path. */
-    private String copyToCache(android.net.Uri uri) {
-        java.io.File out = new java.io.File(getCacheDir(), "picked-image");
+    private String displayName(android.net.Uri uri, String fallback) {
+        try (android.database.Cursor c = getContentResolver().query(
+                uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String name = c.getString(0);
+                if (name != null && !name.isEmpty()) {
+                    return name.replace('/', '_').replace('\\', '_');
+                }
+            }
+        } catch (RuntimeException ignored) {}
+        return fallback;
+    }
+
+    /** Copies a picked file into the cache so native code can read it by path. */
+    private String copyToCache(android.net.Uri uri, String filename) {
+        java.io.File out = new java.io.File(getCacheDir(), filename);
         try (java.io.InputStream in = getContentResolver().openInputStream(uri);
              java.io.OutputStream os = new java.io.FileOutputStream(out)) {
             if (in == null) return "";
