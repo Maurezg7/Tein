@@ -336,9 +336,12 @@ impl Engine {
                 if playing_it {
                     self.parked = None;
                     self.sink = None;
+                    self.fading = None;
+                    self.fade_in = None;
                     self.playing = false;
                     self.cover = None;
                     self.duration = 0.0;
+                    crate::eq::clear_vis();
                 }
                 let current = self.queue.get(self.index).map(|t| t.path.clone());
                 self.queue.retain(|t| t.path != path);
@@ -473,6 +476,9 @@ impl Engine {
     }
 
     fn update_crossfade(&mut self) {
+        if !self.playing {
+            return;
+        }
         let now = std::time::Instant::now();
         if let Some((old, started, dur)) = &self.fading {
             let t = (now.duration_since(*started).as_secs_f32() / *dur).clamp(0.0, 1.0);

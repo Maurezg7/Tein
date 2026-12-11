@@ -1586,7 +1586,15 @@ fn menu_action(ui: &AppWindow, core: &mut Core, i: usize) {
                         }
                     })
                     .collect();
-                let dest = crate::paths::download_dir().join(format!("{}.m3u", safe.trim()));
+                let safe_stem = safe.trim();
+                let dest = crate::paths::download_dir().join(format!(
+                    "{}.m3u",
+                    if safe_stem.is_empty() {
+                        "lista"
+                    } else {
+                        safe_stem
+                    }
+                ));
                 match crate::m3u::export_m3u(pl, &core.library, &dest) {
                     Ok(()) => toast(ui, core, format!("Lista exportada a {}", dest.display())),
                     Err(e) => toast(ui, core, format!("No se pudo exportar: {e}")),
@@ -1793,6 +1801,16 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                     }
                     Err(e) => toast(ui, core, format!("No se pudo importar .m3u: {e}")),
                 },
+            }
+            #[cfg(target_os = "android")]
+            {
+                if p.parent()
+                    .and_then(|d| d.file_name())
+                    .and_then(|n| n.to_str())
+                    == Some("tein-import")
+                {
+                    let _ = std::fs::remove_file(p);
+                }
             }
         }
         Event::Changed(snap) => {
@@ -2127,6 +2145,7 @@ fn update_vis_tick(ui: &AppWindow, core: &mut Core) {
     } else {
         [0.0; crate::eq::SPEC_BARS]
     };
+    let had_peak = core.vis_peaks.iter().any(|&p| p > 0.005);
     let mut any_peak = false;
     for (p, &v) in core.vis_peaks.iter_mut().zip(raw.iter()) {
         if v >= *p {
@@ -2138,7 +2157,7 @@ fn update_vis_tick(ui: &AppWindow, core: &mut Core) {
             any_peak = true;
         }
     }
-    if playing || any_peak {
+    if playing || any_peak || had_peak {
         st.set_spectrum(model(raw.to_vec()));
         st.set_peaks(model(core.vis_peaks.to_vec()));
         if st.get_vis_mode() == 1 {
