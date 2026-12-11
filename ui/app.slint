@@ -2147,30 +2147,32 @@ component DesktopDock inherits Rectangle {
         background: Palette.stroke;
     }
     HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding-left: root.width >= 1020px ? 16px : 10px;
+        padding-right: root.width >= 1020px ? 16px : 10px;
         padding-top: 8px;
         padding-bottom: 8px;
-        spacing: 16px;
+        spacing: root.width >= 1020px ? 16px : 10px;
         // Left: current track card
         HorizontalLayout {
             horizontal-stretch: 3;
-            spacing: 12px;
+            spacing: 10px;
             alignment: start;
-            Rectangle {
-                width: 56px;
-                height: 56px;
-                y: (parent.height - self.height) / 2;
-                Cover {
-                    width: 56px;
-                    height: 56px;
-                    source: State.now-cover;
-                    has-image: State.has-cover;
-                    border-radius: 10px * Palette.round;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { if State.has-current { root.open-full(); } }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 54px;
+                    height: 54px;
+                    Cover {
+                        width: 54px;
+                        height: 54px;
+                        source: State.now-cover;
+                        has-image: State.has-cover;
+                        border-radius: 10px * Palette.round;
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { if State.has-current { root.open-full(); } }
+                    }
                 }
             }
             VerticalLayout {
@@ -2305,24 +2307,26 @@ component DesktopDock inherits Rectangle {
             horizontal-stretch: 3;
             alignment: end;
             spacing: 6px;
-            if State.has-current: Rectangle {
-                width: 66px;
-                height: 28px;
-                y: (parent.height - self.height) / 2;
-                border-radius: 6px * Palette.round;
-                background: Palette.lcd;
-                clip: true;
-                Spectrum {
-                    x: 3px;
-                    y: 3px;
-                    width: parent.width - 6px;
-                    height: parent.height - 6px;
-                    active: State.playing;
-                    levels: State.spectrum;
-                    peaks: State.peaks;
-                    wave: State.osc;
-                    mode: State.vis-mode;
-                    toggled => { State.toggle-vis(); }
+            if State.has-current && root.width >= 1060px: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 64px;
+                    height: 28px;
+                    border-radius: 6px * Palette.round;
+                    background: Palette.lcd;
+                    clip: true;
+                    Spectrum {
+                        x: 3px;
+                        y: 3px;
+                        width: parent.width - 6px;
+                        height: parent.height - 6px;
+                        active: State.playing;
+                        levels: State.spectrum;
+                        peaks: State.peaks;
+                        wave: State.osc;
+                        mode: State.vis-mode;
+                        toggled => { State.toggle-vis(); }
+                    }
                 }
             }
             IconButton {
@@ -2375,7 +2379,7 @@ component DesktopDock inherits Rectangle {
                 tint: Palette.muted;
             }
             Bar {
-                width: 78px;
+                width: root.width >= 1020px ? 78px : 54px;
                 height: 24px;
                 value: State.volume;
                 released(v) => { State.set-volume(v); }
@@ -2396,7 +2400,6 @@ component DesktopRightPanel inherits Rectangle {
     in-out property <int> tab: 0; // 0 = Ahora, 1 = Letras, 2 = Cola
     callback close();
     callback expand();
-    width: 316px;
     background: Palette.surface;
     border-radius: Palette.skin ? 0 : 14px * Palette.round;
     border-width: Palette.skin ? 0 : 1px;
@@ -2442,11 +2445,14 @@ component DesktopRightPanel inherits Rectangle {
             spacing: 12px;
             alignment: start;
             Rectangle {
-                height: 268px;
+                vertical-stretch: 1;
+                min-height: 96px;
+                max-height: 248px;
                 Cover {
-                    width: min(parent.width, 268px);
-                    height: min(parent.width, 268px);
+                    width: min(parent.width, parent.height);
+                    height: min(parent.width, parent.height);
                     x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
                     source: State.now-cover;
                     has-image: State.has-cover;
                     border-radius: 16px * Palette.round;
@@ -2493,16 +2499,19 @@ component DesktopRightPanel inherits Rectangle {
             HorizontalLayout {
                 spacing: 6px;
                 Chip {
+                    horizontal-stretch: 1;
                     text: (round(State.speed * 100) / 100) + "x";
                     active: State.speed != 1;
                     clicked => { State.cycle-speed(); }
                 }
                 Chip {
+                    horizontal-stretch: 1;
                     text: State.crossfade > 0 ? "Fade " + State.crossfade + "s" : "Fade off";
                     active: State.crossfade > 0;
                     clicked => { State.cycle-crossfade(); }
                 }
                 Chip {
+                    horizontal-stretch: 1;
                     text: State.sleep-minutes > 0 ? State.sleep-minutes + "m" : "Timer";
                     active: State.sleep-minutes > 0;
                     clicked => { State.cycle-sleep(); }
@@ -2539,11 +2548,13 @@ component DesktopRightPanel inherits Rectangle {
                     lt := Text {
                         x: 10px;
                         width: parent.width - 20px;
+                        height: parent.height;
                         text: line;
                         color: i == State.lyric-active ? Palette.text : Palette.muted;
                         font-size: i == State.lyric-active ? 14.5px : 13px;
                         font-weight: i == State.lyric-active ? 700 : 400;
                         wrap: word-wrap;
+                        horizontal-alignment: center;
                         vertical-alignment: center;
                     }
                 }
@@ -2625,7 +2636,7 @@ export component AppWindow inherits Window {
             spacing: Palette.skin ? 0px : 10px;
             // Left Sidebar
             Rectangle {
-                width: 220px;
+                width: clamp(root.width * 0.17, 176px, 224px);
                 background: Palette.surface;
                 border-radius: Palette.skin ? 0 : 14px * Palette.round;
                 border-width: Palette.skin ? 0 : 1px;
@@ -2730,6 +2741,7 @@ export component AppWindow inherits Window {
             }
             // Right Inspector Panel (Now Playing / Lyrics / Queue)
             if root.desktop-panel-open && root.width >= 980px: DesktopRightPanel {
+                width: clamp(root.width * 0.24, 244px, 312px);
                 tab <=> root.desktop-panel-tab;
                 close => { root.desktop-panel-open = false; }
                 expand => { root.player-open = true; }
