@@ -67,6 +67,9 @@ nav .cta:hover{background:#7c4df0;color:#fff}
 .btn.main:hover{background:#7c4df0}
 .btn.alt{border:1px solid var(--line-hi);color:var(--text);background:rgba(22,17,36,.8)}
 .btn.alt:hover{border-color:var(--accent-2)}
+.plat{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.plat a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(22,17,36,.6);color:#d6cff0;font-size:14px;font-weight:600}
+.plat a:hover{border-color:var(--accent-2);color:#fff;text-decoration:none}
 .facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:#d6cff0;font-size:15px}
 .facts li::before{content:"✓";color:var(--winamp);font-weight:800;margin-right:7px}
 .fan{position:relative;height:clamp(420px,46vw,560px)}
@@ -132,7 +135,7 @@ section{padding:76px 0;border-bottom:1px solid rgba(43,34,66,.75)}
 .dl-btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:11px;font-weight:700;font-size:15px;background:rgba(255,255,255,.06);border:1px solid var(--line-hi);color:var(--text)}
 .dl-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none}
 .dl-card.featured .dl-btn{background:var(--accent);border-color:var(--accent);color:#fff}
-.install-box{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+.install-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:26px}
 .ibox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
 .ibox h3{margin:0 0 10px;font-size:18px}
 .ibox ol{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
@@ -158,7 +161,7 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
 </head>
 <body>
 <div class="topbar"><div class="wrap"><header>
-  <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver">1.7.0</span></a>
+  <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver" data-ver="apk">1.7.0</span></a>
   <nav>
     <a class="hide" href="#temas">Temas</a>
     <a class="hide" href="#skins">Skins</a>
@@ -174,10 +177,19 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
     <h1><b>69 temas</b> para tu música</h1>
     <p class="lead">Un reproductor liviano hecho en Rust: cada tema cambia la app entera, con su obra de arte, su tipografía y sus colores. Y si extrañás Winamp, cargá tus skins <code>.wsz</code>.</p>
     <div class="actions">
-      <a class="btn main" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar para Android</a>
-      <a class="btn alt" href="#descargas">Windows, Linux y FreeBSD</a>
+      <a class="btn main" id="hero-dl" data-dl="apk" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar para Android</a>
+      <a class="btn alt" href="#descargas">Todas las descargas</a>
     </div>
-    <p class="small">APK de 22 MB para Android 8.0 a 15 (ARM de 32 y 64 bits). Software libre con licencia MIT.</p>
+    <ul class="plat" aria-label="Descarga directa por sistema">
+      <li><a data-dl="apk" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Android</a></li>
+      <li><a data-dl="win" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">Windows</a></li>
+      <li><a data-dl="deb" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Debian / Ubuntu</a></li>
+      <li><a data-dl="rpm" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Fedora</a></li>
+      <li><a data-dl="arch" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Arch</a></li>
+      <li><a data-dl="void" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Void</a></li>
+      <li><a data-dl="bsd" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">FreeBSD</a></li>
+    </ul>
+    <p class="small" id="hero-note">APK de 22 MB para Android 8.0 a 15 (ARM de 32 y 64 bits). En PC: Windows 10/11 y Linux de 64 bits. Software libre con licencia MIT.</p>
     <ul class="facts"><li>Gratis</li><li>Sin anuncios ni cuentas</li><li>Funciona sin Internet</li></ul>
   </div>
   <div class="fan" aria-hidden="true">
@@ -281,7 +293,7 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
 <section id="descargas">
   <div class="sec-head">
     <div>
-      <h2>Descargas · Tein 1.7.0</h2>
+      <h2>Descargas · Tein <span data-ver="desktop">1.7.0</span></h2>
       <p class="sub">Elegí tu sistema. Todos los paquetes son gratuitos y sin instaladores ocultos.</p>
     </div>
   </div>
@@ -289,56 +301,56 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
   <div class="dl-grid">
     <div class="dl-card featured">
       <div>
-        <div class="dl-top"><span class="dl-name">Android</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Android</span><span class="dl-tag" data-ver="apk">1.7.0</span></div>
         <p class="dl-desc">ARM64 + ARM32 · Android 8.0 a 15 · con widget</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar Tein.apk</a>
+      <a class="dl-btn" data-dl="apk" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar Tein.apk</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Windows x64</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Windows x64</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
         <p class="dl-desc">ZIP portátil · descomprimí y ejecutá Tein.exe</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">Descargar ZIP</a>
+      <a class="dl-btn" data-dl="win" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">Descargar ZIP</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Debian / Ubuntu</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Debian / Ubuntu</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
         <p class="dl-desc">Paquete <code>.deb</code> para amd64</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Descargar DEB</a>
+      <a class="dl-btn" data-dl="deb" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Descargar DEB</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Fedora</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Fedora</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
         <p class="dl-desc">Paquete <code>.rpm</code> para x86_64</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Descargar RPM</a>
+      <a class="dl-btn" data-dl="rpm" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Descargar RPM</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Arch Linux</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Arch Linux</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
         <p class="dl-desc">Paquete <code>.pkg.tar.zst</code> para pacman</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Descargar pkg.tar.zst</a>
+      <a class="dl-btn" data-dl="arch" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Descargar pkg.tar.zst</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Void Linux</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Void Linux</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
         <p class="dl-desc">Paquete <code>.xbps</code> para x86_64 (glibc)</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Descargar XBPS</a>
+      <a class="dl-btn" data-dl="void" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Descargar XBPS</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">FreeBSD 14</span><span class="dl-tag">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">FreeBSD 14</span><span class="dl-tag" data-ver="bsd">1.7.0</span></div>
         <p class="dl-desc">Binario precompilado <code>tar.xz</code> x86-64</p>
       </div>
-      <a class="dl-btn" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">Descargar tar.xz</a>
+      <a class="dl-btn" data-dl="bsd" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">Descargar tar.xz</a>
     </div>
   </div>
 
-  <p class="small" style="margin-top:16px">Verificá la integridad de los paquetes de PC con los <a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">GitHub Releases</a>.</p>
+  <p class="small" style="margin-top:16px">Verificá la integridad de los paquetes de PC con los <a data-dl="sums" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">GitHub Releases</a>.</p>
 
   <div class="install-box">
     <div class="ibox">
@@ -348,13 +360,27 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
         <li><b>Abrilo</b> y permití instalar apps desde tu navegador si Android lo pide.</li>
         <li><b>Dale permiso</b> de música y notificaciones al abrir Tein.</li>
       </ol>
-      <p class="small" style="margin:12px 0 0">En Windows el ejecutable no tiene firma digital, así que SmartScreen puede mostrar un aviso la primera vez.</p>
+    </div>
+    <div class="ibox">
+      <h3>Instalar en Windows</h3>
+      <ol>
+        <li><b>Descargá</b> el ZIP portátil para Windows 10/11 de 64 bits.</li>
+        <li><b>Extraelo</b> en una carpeta y abrí <code>Tein.exe</code>. No hace falta ser administrador.</li>
+        <li>El ejecutable no tiene firma digital: si SmartScreen avisa, tocá <b>Más información → Ejecutar de todas formas</b>.</li>
+      </ol>
     </div>
     <div class="ibox">
       <h3>Instalar rápido en Linux</h3>
-      <div class="cmd"><span>sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst</span><button type="button" data-copy="sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst">Copiar</button></div>
-      <div class="cmd"><span>sudo apt install ./tein_1.7.0-1_amd64.deb</span><button type="button" data-copy="sudo apt install ./tein_1.7.0-1_amd64.deb">Copiar</button></div>
-      <div class="cmd"><span>sudo dnf install ./tein-1.7.0-1.x86_64.rpm</span><button type="button" data-copy="sudo dnf install ./tein-1.7.0-1.x86_64.rpm">Copiar</button></div>
+      <div class="cmd"><span data-cmd="arch">sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst</span><button type="button" data-cmd="arch" data-copy="sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst">Copiar</button></div>
+      <div class="cmd"><span data-cmd="deb">sudo apt install ./tein_1.7.0-1_amd64.deb</span><button type="button" data-cmd="deb" data-copy="sudo apt install ./tein_1.7.0-1_amd64.deb">Copiar</button></div>
+      <div class="cmd"><span data-cmd="rpm">sudo dnf install ./tein-1.7.0-1.x86_64.rpm</span><button type="button" data-cmd="rpm" data-copy="sudo dnf install ./tein-1.7.0-1.x86_64.rpm">Copiar</button></div>
+      <p class="small" style="margin:12px 0 0">Desde la carpeta donde lo descargaste. Después aparece en el menú de aplicaciones o se abre con <code>tein</code>.</p>
+    </div>
+    <div class="ibox">
+      <h3>Instalar en FreeBSD 14</h3>
+      <div class="cmd"><span>pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender</span><button type="button" data-copy="pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender">Copiar</button></div>
+      <div class="cmd"><span data-cmd="bsd">tar -xf tein-1.7.0-freebsd-x86_64.tar.xz</span><button type="button" data-cmd="bsd" data-copy="tar -xf tein-1.7.0-freebsd-x86_64.tar.xz">Copiar</button></div>
+      <p class="small" style="margin:12px 0 0">Después abrí <code>./tein-1.7.0-freebsd-x86_64/tein</code>. Probado en máquina virtual; el sonido no se probó en hardware real.</p>
     </div>
   </div>
 </section>
@@ -430,6 +456,54 @@ for (const btn of document.querySelectorAll("[data-copy]")) {
     });
   });
 }
+// Botón principal según el sistema del visitante
+const ua = navigator.userAgent;
+const heroBtn = document.getElementById("hero-dl");
+const heroNote = document.getElementById("hero-note");
+const sys = /Android/i.test(ua) ? null
+  : /Windows/i.test(ua) ? ["win", "Descargar para Windows", "ZIP portátil de unos 10 MB para Windows 10/11 de 64 bits. No necesita instalación."]
+  : /FreeBSD/i.test(ua) ? ["bsd", "Descargar para FreeBSD", "Binario para FreeBSD 14 x86-64."]
+  : /Fedora/i.test(ua) ? ["rpm", "Descargar para Fedora", "Paquete .rpm para PC de 64 bits."]
+  : /Ubuntu|Debian/i.test(ua) ? ["deb", "Descargar para Debian / Ubuntu", "Paquete .deb para PC de 64 bits."]
+  : /Linux|X11/i.test(ua) && !/CrOS/i.test(ua) ? ["linux", "Descargar para Linux", "Paquetes .deb, .rpm, Arch y Void para PC de 64 bits."]
+  : null;
+if (sys) {
+  heroBtn.textContent = sys[1];
+  heroNote.textContent = sys[2] + " También hay versión para Android y otros sistemas.";
+  if (sys[0] === "linux") { heroBtn.removeAttribute("data-dl"); heroBtn.href = "#descargas"; }
+  else { heroBtn.dataset.dl = sys[0]; heroBtn.href = document.querySelector(`[data-dl="${sys[0]}"]:not(#hero-dl)`).href; }
+}
+
+// Links siempre al último release publicado (si la API no responde, quedan los de arriba)
+const pats = {
+  apk: [/^v\d/, /^Tein\.apk$/],
+  win: [/^desktop-v/, /windows-x64\.zip$/],
+  deb: [/^desktop-v/, /_amd64\.deb$/],
+  rpm: [/^desktop-v/, /\.x86_64\.rpm$/],
+  arch: [/^desktop-v/, /-x86_64\.pkg\.tar\.zst$/],
+  void: [/^desktop-v/, /\.x86_64\.xbps$/],
+  sums: [/^desktop-v/, /^SHA256SUMS$/],
+  bsd: [/^bsd-v/, /freebsd-x86_64\.tar\.xz$/]
+};
+fetch("https://api.github.com/repos/Maurezg7/Tein/releases?per_page=30")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(list => {
+    const ver = {};
+    for (const [key, [tag, file]] of Object.entries(pats)) {
+      const rel = list.find(r => !r.draft && tag.test(r.tag_name) && r.assets.some(a => file.test(a.name)));
+      if (!rel) continue;
+      const asset = rel.assets.find(a => file.test(a.name));
+      ver[key] = rel.tag_name.replace(/^.*v/, "");
+      for (const a of document.querySelectorAll(`[data-dl="${key}"]`)) a.href = asset.browser_download_url;
+      for (const el of document.querySelectorAll(`[data-cmd="${key}"]`)) {
+        const cmd = (el.dataset.copy ?? el.textContent).replace(/\.\/\S+/, "./" + asset.name).replace(/^tar -xf \S+/, "tar -xf " + asset.name);
+        if (el.dataset.copy !== undefined) el.dataset.copy = cmd; else el.textContent = cmd;
+      }
+    }
+    const group = { apk: ver.apk, desktop: ver.win, bsd: ver.bsd };
+    for (const el of document.querySelectorAll("[data-ver]")) if (group[el.dataset.ver]) el.textContent = group[el.dataset.ver];
+  })
+  .catch(() => {});
 }
 </script>
 </body>

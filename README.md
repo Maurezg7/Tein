@@ -4,15 +4,17 @@
 
 <br>
 
-**Reproductor de música para Android, Windows y Linux, hecho en Rust.**
+**Reproductor de música para Android, Windows, Linux y FreeBSD, hecho en Rust.**
 Tu biblioteca, un buscador por plataforma y descargas de música en una sola app. Admite enlaces de YouTube, SoundCloud, Audius, Spotify y Apple Music.
 
 <br>
 
-<a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">
-  <img src="https://img.shields.io/badge/Descargar%20APK-Android-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" height="48">
-</a>
-<a href="https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.7.0">Descargar para PC</a> · <a href="https://maurezg7.github.io/Tein/">Sitio web</a>
+<a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk"><img src="https://img.shields.io/badge/Android-APK-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar para Android" height="40"></a>
+<a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-ZIP-0078d7?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg3LjZ2Ny42SDB6bTguNCAwSDE2djcuNkg4LjR6TTAgOC40aDcuNlYxNkgwem04LjQgMEgxNlYxNkg4LjR6Ii8+PC9zdmc+" alt="Descargar para Windows" height="40"></a>
+<a href="#instalación-en-pc"><img src="https://img.shields.io/badge/Linux-deb%20·%20rpm%20·%20Arch%20·%20Void-f9a825?style=for-the-badge&logo=linux&logoColor=white" alt="Descargar para Linux" height="40"></a>
+<a href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz"><img src="https://img.shields.io/badge/FreeBSD-tar.xz-ab2b28?style=for-the-badge&logo=freebsd&logoColor=white" alt="Descargar para FreeBSD" height="40"></a>
+
+Versión 1.7.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · <a href="https://github.com/Maurezg7/Tein/releases">Releases</a> · <a href="https://maurezg7.github.io/Tein/site/#descargas">Sitio web</a>
 
 <br><br>
 
