@@ -3,302 +3,236 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tein 1.7.0 · Reproductor de música nativo hecho en Rust</title>
-<meta name="description" content="Tein 1.7.0: reproductor liviano hecho en Rust para Android, Windows, Linux y FreeBSD. Espectro FFT real, skins .wsz de Winamp, letras .lrc, EQ de 10 bandas y descargas.">
-<meta property="og:title" content="Tein 1.7.0 · Reproductor de música en Rust">
-<meta property="og:description" content="Interfaz moderna para PC, 69 diseños + skins .wsz de Winamp, espectro real, letras .lrc y descargas.">
-<meta property="og:image" content="https://maurezg7.github.io/Tein/site/img/pc-violeta.webp">
+<title>Tein · Reproductor de música con 69 temas y skins de Winamp</title>
+<meta name="description" content="Tein: reproductor de música liviano hecho en Rust para Android, Windows, Linux y FreeBSD. 69 temas con obra de arte, skins .wsz de Winamp, espectro FFT real, letras .lrc, EQ de 10 bandas y descargas. Gratis, sin anuncios ni cuentas.">
+<meta name="theme-color" content="#0c0816">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tein · 69 temas y skins de Winamp">
+<meta property="og:description" content="Reproductor de música liviano para Android, Windows, Linux y FreeBSD. Gratis, sin anuncios ni cuentas.">
+<meta property="og:image" content="https://maurezg7.github.io/Tein/site/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Nunito-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
 <style>
+@font-face{font-family:"Nunito X";src:url(fonts/Nunito-ExtraBold.ttf) format("truetype");font-weight:800;font-display:swap}
+@font-face{font-family:"Tein Orbit";src:url(fonts/TeinOrbit-ExtraBold.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Tein Pixel";src:url(fonts/TeinPixel-Regular.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Tein Cartoon";src:url(fonts/TeinCartoon-Regular.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Cinzel X";src:url(fonts/Cinzel-Bold.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"VT323";src:url(fonts/VT323-Regular.ttf) format("truetype");font-display:swap}
 :root{
-  --bg:#090710;
-  --bg-2:#110d1b;
-  --panel:#161124;
-  --panel-hi:#1e1732;
-  --line:#2b2242;
-  --line-hi:#47356e;
-  --text:#f5f2ff;
-  --muted:#a89ec2;
-  --accent:#8b5cf6;
-  --accent-2:#b794ff;
-  --winamp:#22c55e;
-  --radius:18px;
+  --bg:#0c0816;--panel:#161124;--panel-hi:#1e1732;--line:#2b2242;--line-hi:#47356e;
+  --text:#f5f2ff;--muted:#aca3c6;--accent:#8b5cf6;--accent-2:#c4b5fd;--winamp:#4ade80;
+  --head:"Nunito X","Nunito",system-ui,sans-serif;
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;
-  background:
-    radial-gradient(900px 540px at 78% -8%, rgba(139,92,246,.24), transparent 62%),
-    radial-gradient(640px 440px at 8% 12%, rgba(99,102,241,.14), transparent 60%),
-    var(--bg);
-  color:var(--text);
-  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:var(--accent-2);text-decoration:none}
 a:hover{text-decoration:underline}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+a:focus-visible,button:focus-visible{outline:3px solid #f0abfc;outline-offset:3px;border-radius:8px}
+code{font-size:.92em;color:#e9e1ff}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.01em}
+h1{font-size:clamp(38px,5.8vw,62px);line-height:1.03;margin:0 0 18px}
+h2{font-size:clamp(28px,3.8vw,40px);line-height:1.08;margin:0 0 10px}
+.sub{color:var(--muted);margin:0;max-width:44em}
+.small{font-size:14px;color:var(--muted)}
 
-/* Sticky frosted nav */
-.topbar{
-  position:sticky;top:0;z-index:40;
-  background:rgba(9,7,16,.76);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  border-bottom:1px solid rgba(43,34,66,.7);
-}
-header{display:flex;align-items:center;justify-content:space-between;height:66px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:20px;color:var(--text);letter-spacing:-.01em}
+/* Barra superior */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(12,8,22,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(43,34,66,.7)}
+.topbar header{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px var(--head);color:var(--text)}
 .brand:hover{text-decoration:none}
-.brand img{width:34px;height:34px;border-radius:10px;box-shadow:0 6px 20px rgba(139,92,246,.45)}
-.ver{
-  font-size:12px;font-weight:700;color:var(--accent-2);
-  background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.38);
-  padding:2px 9px;border-radius:999px;letter-spacing:.02em;
-}
-nav{display:flex;align-items:center;gap:22px}
-nav a{color:var(--muted);font-size:14.5px;font-weight:500;transition:color .18s}
+.brand img{width:34px;height:34px;border-radius:10px}
+.ver{font:700 12px system-ui;color:var(--accent-2);background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.38);padding:2px 9px;border-radius:999px}
+nav{display:flex;align-items:center;gap:20px}
+nav a{color:var(--muted);font-size:15px;font-weight:600}
 nav a:hover{color:var(--text);text-decoration:none}
-nav .nav-cta{
-  background:var(--accent);color:#fff;padding:8px 16px;border-radius:999px;font-weight:600;
-  box-shadow:0 4px 18px rgba(139,92,246,.35);
-}
-nav .nav-cta:hover{background:#7c4df0;color:#fff}
+nav .cta{background:var(--accent);color:#fff;padding:9px 17px;border-radius:999px}
+nav .cta:hover{background:#7c4df0;color:#fff}
 
-/* Hero */
-.hero{
-  display:grid;grid-template-columns:1.08fr .92fr;gap:44px;
-  align-items:center;padding:56px 0 72px;
-}
-.eyebrow{
-  display:inline-flex;align-items:center;gap:8px;
-  font-size:13px;font-weight:600;color:var(--accent-2);
-  background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);
-  padding:6px 13px;border-radius:999px;margin-bottom:18px;
-}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--winamp);box-shadow:0 0 10px var(--winamp)}
-h1{
-  font-size:clamp(36px,5.6vw,60px);line-height:1.05;margin:0 0 18px;
-  letter-spacing:-.03em;font-weight:800;
-}
-h1 span{
-  background:linear-gradient(120deg,#c4b5fd 0%,#8b5cf6 52%,#60a5fa 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.lead{font-size:18.5px;color:var(--muted);margin:0 0 28px;max-width:36em}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-.btn{
-  display:inline-flex;align-items:center;gap:9px;
-  padding:13px 22px;border-radius:999px;font-weight:600;font-size:15px;
-  transition:transform .16s,background .16s,border-color .16s,box-shadow .16s;
-}
+/* Portada */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto 35%;height:120%;background:radial-gradient(closest-side,rgba(124,58,237,.38),transparent);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:64px}
+.hero h1 b{font-family:"Tein Orbit",var(--head);font-weight:400;display:block;font-size:1.05em;letter-spacing:0;margin-bottom:6px}
+.lead{font-size:19px;color:#d4cdea;margin:0 0 26px;max-width:32em}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:999px;font-weight:700;font-size:16px;transition:transform .16s,background .16s,border-color .16s}
 .btn:hover{text-decoration:none;transform:translateY(-1px)}
-.btn.main{
-  background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;
-  box-shadow:0 12px 30px rgba(139,92,246,.38);
-}
-.btn.main:hover{box-shadow:0 16px 36px rgba(139,92,246,.52)}
-.btn.alt{background:rgba(22,17,36,.85);border:1px solid var(--line-hi);color:var(--text)}
-.btn.alt:hover{border-color:var(--accent-2);background:var(--panel-hi)}
-.small{font-size:13.5px;color:var(--muted)}
-.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.pill{
-  font-size:12.5px;color:#d6cff0;background:rgba(255,255,255,.035);
-  border:1px solid var(--line);border-radius:999px;padding:5px 12px;
-}
+.btn.main{background:var(--accent);color:#fff}
+.btn.main:hover{background:#7c4df0}
+.btn.alt{border:1px solid var(--line-hi);color:var(--text);background:rgba(22,17,36,.8)}
+.btn.alt:hover{border-color:var(--accent-2)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:#d6cff0;font-size:15px}
+.facts li::before{content:"✓";color:var(--winamp);font-weight:800;margin-right:7px}
+.fan{position:relative;height:clamp(420px,46vw,560px)}
+.fan img{position:absolute;top:50%;left:50%;width:auto;border-radius:26px;border:6px solid #221b33;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.fan .c{height:100%;transform:translate(-50%,-50%);z-index:2}
+.fan .l{height:84%;transform:translate(-112%,-47%) rotate(-8deg)}
+.fan .r{height:84%;transform:translate(12%,-47%) rotate(8deg)}
 
-/* Layered Hero Visual */
-.hero-stage{position:relative;display:flex;justify-content:center;align-items:center;padding:8px 0}
-.hero-glow{
-  position:absolute;inset:8% 4%;border-radius:50%;
-  background:radial-gradient(circle,rgba(139,92,246,.42),transparent 68%);
-  filter:blur(34px);z-index:0;pointer-events:none;
-}
-.phone{
-  position:relative;z-index:1;
-  width:min(295px,76vw);height:auto;
-  border-radius:30px;border:6px solid #241d36;
-  box-shadow:0 32px 80px rgba(0,0,0,.65),0 0 0 1px rgba(167,139,250,.22);
-  display:block;
-}
+/* Secciones */
+section{padding:76px 0;border-bottom:1px solid rgba(43,34,66,.75)}
+.head{margin-bottom:34px}
+.soon{display:inline-block;margin-top:14px;font-size:14px;color:#e9d5ff;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.35);border-radius:12px;padding:8px 13px}
 
-/* Sections */
-section{padding:68px 0;border-top:1px solid rgba(43,34,66,.75)}
-.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:30px}
-h2{font-size:clamp(26px,3.6vw,36px);margin:0 0 8px;letter-spacing:-.02em;font-weight:800}
-.sub{color:var(--muted);margin:0;max-width:44em;font-size:16px}
+/* Temas */
+.themes{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:center}
+.picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.picker button{appearance:none;display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;text-align:left;transition:border-color .16s,background .16s}
+.picker button:hover{border-color:var(--line-hi)}
+.picker button[aria-pressed=true]{border-color:var(--accent);background:var(--panel-hi)}
+.sw{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid rgba(255,255,255,.16)}
+.picker span{display:block;font-size:19px;line-height:1.15}
+.picker small{display:block;color:var(--muted);font:600 13px system-ui}
+.screen{position:relative;margin:0}
+.screen img{display:block;width:100%;height:auto;border-radius:30px;border:7px solid #221b33;box-shadow:0 30px 70px rgba(0,0,0,.55);transition:opacity .2s}
+.screen figcaption{text-align:center;margin-top:14px;font-size:22px;min-height:1.4em}
 
-/* Desktop interactive showcase */
-.toggle{
-  display:inline-flex;background:var(--panel);border:1px solid var(--line);
-  border-radius:999px;padding:4px;gap:4px;
-}
-.toggle button{
-  appearance:none;border:0;background:transparent;color:var(--muted);
-  font:inherit;font-size:14px;font-weight:600;padding:8px 16px;border-radius:999px;cursor:pointer;
-  transition:background .18s,color .18s;
-}
-.toggle button.active{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.38)}
-.toggle button.active[data-mode="winamp"]{background:#16a34a;box-shadow:0 4px 14px rgba(34,197,94,.35)}
-.laptop{
-  background:linear-gradient(180deg,#201a30,#141020);
-  border:1px solid var(--line-hi);border-radius:20px;padding:14px 14px 18px;
-  box-shadow:0 36px 90px rgba(0,0,0,.6),0 0 60px rgba(139,92,246,.14);
-}
-.laptop-bar{display:flex;align-items:center;gap:7px;padding:0 4px 12px}
-.laptop-bar i{display:block;width:10px;height:10px;border-radius:50%;background:#32294a}
-.laptop-bar i:nth-child(1){background:#ef4444aa}
-.laptop-bar i:nth-child(2){background:#eab308aa}
-.laptop-bar i:nth-child(3){background:#22c55eaa}
-.laptop-bar span{margin-left:auto;font-size:12.5px;color:var(--muted)}
-.laptop img{width:100%;height:auto;display:block;border-radius:11px;border:1px solid #2b2340}
+/* Skins */
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px}
+.strip figure{flex:0 0 200px;margin:0;scroll-snap-align:start}
+.strip img{display:block;width:100%;height:auto;border-radius:20px;border:5px solid #221b33}
+.strip figcaption{text-align:center;margin-top:10px;font:22px/1.1 VT323,monospace;color:var(--winamp)}
+.wa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:34px}
+.wa div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.wa b{display:block;font:800 17px var(--head);margin-bottom:4px}
+.wa p{margin:0;color:var(--muted);font-size:15px}
 
-/* Feature grid */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
-.card{
-  background:linear-gradient(180deg,rgba(26,20,42,.92),rgba(19,15,31,.92));
-  border:1px solid var(--line);border-radius:var(--radius);padding:22px;
-  transition:border-color .18s,transform .18s;
-}
-.card:hover{border-color:var(--line-hi);transform:translateY(-2px)}
-.badge-ico{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:38px;height:38px;border-radius:11px;margin-bottom:13px;
-  background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);
-  color:var(--accent-2);font-weight:800;font-size:14px;
-}
-.card h3{margin:0 0 7px;font-size:18px;font-weight:700}
-.card p{margin:0;color:var(--muted);font-size:14.8px}
-.note{
-  background:rgba(22,17,36,.85);border:1px solid var(--line);border-left:3px solid var(--accent);
-  padding:15px 18px;border-radius:12px;color:var(--muted);font-size:14.5px;margin-top:22px;
-}
+/* PC */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tabs button{appearance:none;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:700 15px system-ui;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.laptop{background:#17122a;border:1px solid var(--line-hi);border-radius:20px;padding:12px;box-shadow:0 36px 90px rgba(0,0,0,.6)}
+.laptop img{display:block;width:100%;height:auto;border-radius:10px}
+.laptop p{margin:10px 4px 0;color:var(--muted);font-size:14.5px}
 
-/* Mobile shots */
-.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.shot{
-  margin:0;background:var(--panel);border:1px solid var(--line);
-  border-radius:18px;padding:10px;transition:transform .18s,border-color .18s;
-}
-.shot:hover{transform:translateY(-4px);border-color:var(--line-hi)}
-.shot img{width:100%;height:auto;border-radius:12px;display:block}
-.shot figcaption{text-align:center;font-size:13px;color:var(--muted);padding:9px 4px 2px}
+/* Funciones */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.badge-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:11px;margin-bottom:12px;background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);color:var(--accent-2);font-weight:800;font-size:14px}
+.card h3{margin:0 0 6px;font-size:19px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);padding:15px 18px;border-radius:12px;color:var(--muted);font-size:14.5px;margin-top:22px}
+.sec-head{margin-bottom:30px}
 
-/* Downloads */
+/* Descargas */
 .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.dl-card{
-  background:var(--panel);border:1px solid var(--line);border-radius:16px;
-  padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;
-  transition:border-color .18s,transform .18s;
-}
-.dl-card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.dl-card.featured{
-  background:linear-gradient(160deg,rgba(139,92,246,.22),rgba(22,17,36,.95) 60%);
-  border-color:rgba(139,92,246,.55);
-}
+.dl-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.dl-card:hover{border-color:var(--line-hi)}
+.dl-card.featured{background:#21173d;border-color:rgba(139,92,246,.6)}
 .dl-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.dl-name{font-weight:700;font-size:17px}
+.dl-name{font:800 18px var(--head)}
 .dl-tag{font-size:12px;color:var(--accent-2);background:rgba(139,92,246,.15);padding:2px 8px;border-radius:999px}
-.dl-desc{font-size:13.5px;color:var(--muted);margin:4px 0 0}
-.dl-btn{
-  display:block;text-align:center;padding:10px 14px;border-radius:11px;
-  font-weight:600;font-size:14px;background:rgba(255,255,255,.06);
-  border:1px solid var(--line-hi);color:var(--text);transition:background .16s,border-color .16s;
-}
+.dl-desc{font-size:14px;color:var(--muted);margin:4px 0 0}
+.dl-btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:11px;font-weight:700;font-size:15px;background:rgba(255,255,255,.06);border:1px solid var(--line-hi);color:var(--text)}
 .dl-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none}
 .dl-card.featured .dl-btn{background:var(--accent);border-color:var(--accent);color:#fff}
-.dl-card.featured .dl-btn:hover{background:#7c4df0}
-
-.install-box{
-  display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px;
-}
+.install-box{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
 .ibox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
-.ibox h3{margin:0 0 10px;font-size:17px}
-.ibox ol{margin:0;padding-left:20px;color:var(--muted);font-size:14.5px}
+.ibox h3{margin:0 0 10px;font-size:18px}
+.ibox ol{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
 .ibox ol b{color:var(--text)}
-.cmd{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  background:#0c0916;border:1px solid var(--line);border-radius:10px;
-  padding:9px 12px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dcd3ff;
-  margin-top:8px;overflow-x:auto;
-}
-.cmd button{
-  flex:0 0 auto;background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.4);
-  color:#e9d5ff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;cursor:pointer;
-}
+.cmd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0a0714;border:1px solid var(--line);border-radius:10px;padding:8px 10px 8px 12px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dcd3ff;margin-top:8px;overflow-x:auto}
+.cmd button{flex:none;min-height:36px;background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.4);color:#e9d5ff;font-size:13px;font-weight:700;padding:0 12px;border-radius:8px;cursor:pointer}
 .cmd button:hover{background:var(--accent);color:#fff}
 
-footer{
-  padding:38px 0 54px;border-top:1px solid rgba(43,34,66,.75);
-  color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
-}
+footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
-@media(max-width:860px){
-  .hero{grid-template-columns:1fr;padding:34px 0 52px;gap:34px}
-  .shots{grid-template-columns:repeat(2,1fr)}
+@media(max-width:900px){
+  .hero .wrap{grid-template-columns:1fr;padding-top:36px;gap:20px}
+  .fan{height:clamp(360px,100vw,480px)}
+  .themes{grid-template-columns:1fr}
+  .screen{max-width:300px;margin:0 auto;order:-1}
+  .wa{grid-template-columns:1fr}
   .install-box{grid-template-columns:1fr}
   nav a.hide{display:none}
 }
+@media(max-width:520px){.picker{grid-template-columns:1fr}.fan .l{transform:translate(-100%,-47%) rotate(-8deg)}.fan .r{transform:translate(0,-47%) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="topbar">
-  <div class="wrap">
-    <header>
-      <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver">1.7.0</span></a>
-      <nav>
-        <a class="hide" href="#escritorio">PC</a>
-        <a class="hide" href="#funciones">Funciones</a>
-        <a class="hide" href="#disenos">Diseños</a>
-        <a href="https://github.com/Maurezg7/Tein">GitHub</a>
-        <a class="nav-cta" href="#descargas">Descargar</a>
-      </nav>
-    </header>
-  </div>
-</div>
+<div class="topbar"><div class="wrap"><header>
+  <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver">1.7.0</span></a>
+  <nav>
+    <a class="hide" href="#temas">Temas</a>
+    <a class="hide" href="#skins">Skins</a>
+    <a class="hide" href="#escritorio">PC</a>
+    <a class="hide" href="#funciones">Funciones</a>
+    <a href="https://github.com/Maurezg7/Tein">GitHub</a>
+    <a class="cta" href="#descargas">Descargar</a>
+  </nav>
+</header></div></div>
 
-<div class="wrap">
-<div class="hero">
+<div class="hero"><div class="wrap">
   <div>
-    <div class="eyebrow"><span class="dot"></span> Tein 1.7.0 · Android, Windows, Linux y FreeBSD</div>
-    <h1>Tu música, <span>con el aspecto que quieras.</span></h1>
-    <p class="lead">Reproductor nativo hecho en Rust. Interfaz moderna para PC y notebook, espectro FFT real, skins <code>.wsz</code> de Winamp, letras <code>.lrc</code> sincronizadas, ecualizador de 10 bandas y descargas sin Electron.</p>
+    <h1><b>69 temas</b> para tu música</h1>
+    <p class="lead">Un reproductor liviano hecho en Rust: cada tema cambia la app entera, con su obra de arte, su tipografía y sus colores. Y si extrañás Winamp, cargá tus skins <code>.wsz</code>.</p>
     <div class="actions">
-      <a class="btn main" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar APK (Android)</a>
+      <a class="btn main" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar para Android</a>
       <a class="btn alt" href="#descargas">Windows, Linux y FreeBSD</a>
     </div>
-    <p class="small">Gratis y código abierto (MIT). APK de 22 MB para Android 8.0 a 15 (ARM 32 y 64 bits).</p>
-    <div class="pills">
-      <span class="pill">Rust + Slint nativo</span>
-      <span class="pill">69 diseños + skins .wsz</span>
-      <span class="pill">EQ 10 bandas + preamp</span>
-      <span class="pill">Sin cuentas ni anuncios</span>
-    </div>
+    <p class="small">APK de 22 MB para Android 8.0 a 15 (ARM de 32 y 64 bits). Software libre con licencia MIT.</p>
+    <ul class="facts"><li>Gratis</li><li>Sin anuncios ni cuentas</li><li>Funciona sin Internet</li></ul>
   </div>
-  <div class="hero-stage">
-    <div class="hero-glow"></div>
-    <img class="phone" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor de Tein con portada desenfocada de fondo">
+  <div class="fan" aria-hidden="true">
+    <img class="l" src="img/temas/12.webp" width="540" height="1107" alt="">
+    <img class="r" src="img/skins/base-2.91.webp" width="400" height="820" alt="">
+    <img class="c" src="img/temas/32.webp" width="540" height="1107" alt="">
   </div>
-</div>
+</div></div>
+
+<div class="wrap">
+<section id="temas">
+  <div class="head">
+    <h2>Tocás un tema y cambia toda la app</h2>
+    <p class="sub">Cada uno trae una escena de fondo dibujada con vectores y pintada con su paleta, la tipografía de sus títulos y sus colores en botones, listas y reproductor. Son 69, agrupados en familias: esenciales, Winamp, Frutiger, retro, fantasía y terror, héroes, juegos y animación.</p>
+    <p class="soon">Las obras de arte y la galería de temas llegan en la próxima versión. La 1.7.0 ya trae los 69 diseños de color.</p>
+  </div>
+  <div class="themes">
+    <div class="picker" id="picker" aria-label="Elegí un tema para verlo"></div>
+    <figure class="screen">
+      <img id="shot" src="img/temas/32.webp" width="540" height="1107" alt="Biblioteca de Tein con el tema Retro Synthwave">
+      <figcaption id="cap">Retro Synthwave</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="skins">
+  <div class="head">
+    <h2>Skins de Winamp de verdad</h2>
+    <p class="sub">Importá cualquier skin <code>.wsz</code> y Tein dibuja la ventana clásica con sus propios bitmaps: botones, números del tiempo, marquesina con su fuente, <code>kbps</code>/<code>kHz</code>, volumen y balance. El resto de la app toma sus colores.</p>
+    <p class="soon">El dibujo con los bitmaps de la skin llega en la próxima versión. La 1.7.0 ya importa <code>.wsz</code> y toma su paleta.</p>
+  </div>
+  <div class="wa">
+    <div><b>Espectro real</b><p>FFT en vivo con picos que caen y osciloscopio al tocarlo.</p></div>
+    <div><b>Display LCD</b><p>Tiempo, marquesina, kbps, kHz y estéreo o mono, como en el original.</p></div>
+    <div><b>Mis skins</b><p>Tus skins importadas aparecen en la galería con su miniatura.</p></div>
+  </div>
+  <div class="strip" tabindex="0" aria-label="Capturas de skins .wsz">
+    <figure><img loading="lazy" src="img/skins/base-2.91.webp" width="400" height="820" alt="Tein con la skin base de Winamp 2.91"><figcaption>Base 2.91</figcaption></figure>
+    <figure><img loading="lazy" src="img/skins/MacOSXAqua1-5.webp" width="400" height="820" alt="Tein con la skin Mac OS X Aqua"><figcaption>Mac OS X Aqua</figcaption></figure>
+    <figure><img loading="lazy" src="img/skins/XMMS-Turquoise.webp" width="400" height="820" alt="Tein con la skin XMMS Turquoise"><figcaption>XMMS Turquoise</figcaption></figure>
+    <figure><img loading="lazy" src="img/skins/TopazAmp1-2.webp" width="400" height="820" alt="Tein con la skin TopazAmp"><figcaption>TopazAmp</figcaption></figure>
+    <figure><img loading="lazy" src="img/skins/Green-Dimension-V2.webp" width="400" height="820" alt="Tein con la skin Green Dimension"><figcaption>Green Dimension</figcaption></figure>
+  </div>
+  <p class="small">Las skins de las capturas son de sus autores y se consiguen en el <a href="https://skins.webamp.org/">Winamp Skin Museum</a>. Tein no incluye ninguna.</p>
+</section>
 
 <section id="escritorio">
-  <div class="sec-head">
-    <div>
-      <h2>Nueva interfaz para PC y notebooks</h2>
-      <p class="sub">Barra lateral fija, dock inferior completo y panel derecho con Reproduciendo, Letras y Cola. Cambiá al instante entre diseño moderno y skin Winamp clásica.</p>
-    </div>
-    <div class="toggle" role="tablist" aria-label="Vista previa de escritorio">
-      <button type="button" class="active" data-mode="violeta" aria-selected="true">Violeta moderno</button>
-      <button type="button" data-mode="winamp" aria-selected="false">Winamp Clásico</button>
-    </div>
+  <div class="head">
+    <h2>También en la compu</h2>
+    <p class="sub">En Windows, Linux y FreeBSD la interfaz tiene barra lateral, barra de reproducción abajo y panel de Reproduciendo, Letras y Cola. Los mismos temas y skins que en el celular.</p>
   </div>
+  <div class="tabs" id="tabs"></div>
   <div class="laptop">
-    <div class="laptop-bar">
-      <i></i><i></i><i></i>
-      <span id="desk-label">Tein 1.7.0 · Violeta moderno (Windows, Linux y FreeBSD)</span>
-    </div>
-    <img id="desk-img" src="img/pc-violeta.webp" width="1200" height="760" alt="Interfaz moderna de escritorio de Tein 1.7.0">
+    <img id="desk" src="img/pc-synthwave.webp" width="1200" height="760" alt="">
+    <p id="desk-cap"></p>
   </div>
 </section>
 
@@ -342,33 +276,6 @@ footer{
     </div>
   </div>
   <div class="note">Spotify y Apple Music se usan solo para leer título, artista y portada; el audio se baja de la coincidencia en YouTube. Tein no extrae audio con DRM. Descargá únicamente contenido que tengas permiso de guardar.</div>
-</section>
-
-<section id="disenos">
-  <div class="sec-head">
-    <div>
-      <h2>69 diseños integrados + skins .wsz</h2>
-      <p class="sub">Temas de color limpio, estética Frutiger, juegos, retro y skins estilo Winamp. Además podés importar tus propios archivos <code>.wsz</code>.</p>
-    </div>
-  </div>
-  <div class="shots">
-    <figure class="shot">
-      <img loading="lazy" src="img/biblioteca.webp" width="540" height="1065" alt="Biblioteca">
-      <figcaption>Biblioteca y carpetas</figcaption>
-    </figure>
-    <figure class="shot">
-      <img loading="lazy" src="img/reproductor.webp" width="540" height="1065" alt="Reproductor">
-      <figcaption>Portada dinámica</figcaption>
-    </figure>
-    <figure class="shot">
-      <img loading="lazy" src="img/disenos.webp" width="540" height="1065" alt="Selector de diseños">
-      <figcaption>Grilla de 69 diseños</figcaption>
-    </figure>
-    <figure class="shot">
-      <img loading="lazy" src="img/skin.webp" width="540" height="1065" alt="Skin estilo Winamp">
-      <figcaption>Skins estilo Winamp</figcaption>
-    </figure>
-  </div>
 </section>
 
 <section id="descargas">
@@ -454,39 +361,76 @@ footer{
 
 <footer>
   <div>Tein es software libre bajo licencia MIT. <a href="https://github.com/Maurezg7/Tein">Código fuente</a> · <a href="https://github.com/Maurezg7/Tein/issues">Reportar un problema</a></div>
-  <div>Los diseños no usan personajes, logos ni material protegido de terceros.</div>
+  <div>Las obras de los temas son escenas originales: ninguna usa personajes ni logos de terceros.</div>
 </footer>
 </div>
 
 <script>
-const img = document.getElementById('desk-img');
-const lbl = document.getElementById('desk-label');
-document.querySelectorAll('.toggle button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.toggle button').forEach(b => {
-      b.classList.remove('active');
-      b.setAttribute('aria-selected', 'false');
-    });
-    btn.classList.add('active');
-    btn.setAttribute('aria-selected', 'true');
-    if (btn.dataset.mode === 'winamp') {
-      img.src = 'img/pc-winamp.webp';
-      lbl.textContent = 'Tein 1.7.0 · Winamp Clásico (Windows, Linux y FreeBSD)';
-    } else {
-      img.src = 'img/pc-violeta.webp';
-      lbl.textContent = 'Tein 1.7.0 · Violeta moderno (Windows, Linux y FreeBSD)';
-    }
-  });
-});
-document.querySelectorAll('[data-copy]').forEach(btn => {
-  btn.addEventListener('click', () => {
+{
+const themes = [
+  ["32", "Retro Synthwave", "Retro", "Tein Orbit", "#1a0b3b", "#ff6ec7"],
+  ["64", "Reino Flotante", "Animación", "Tein Cartoon", "#143743", "#ffd160"],
+  ["12", "Frutiger Aero", "Frutiger", "Nunito X", "#0f7fd6", "#7ddc3c"],
+  ["68", "Gruta de Cristal", "Juegos", "Tein Pixel", "#121629", "#71eedf"],
+  ["33", "Dark Fantasy", "Fantasía y terror", "Cinzel X", "#0d0b10", "#b08d3c"],
+  ["06", "Winamp Clásico", "Winamp", "VT323", "#1c1c2a", "#e8b923"],
+  ["30", "XP Luna", "Retro · claro", "Nunito X", "#ece9d8", "#245edc"],
+  ["16", "Frutiger Metro", "Frutiger · claro", "Nunito X", "#e9eef3", "#0078d7"],
+  ["03", "Atardecer", "Esenciales", "Nunito X", "#14100c", "#f97316"],
+  ["00", "Violeta", "Esenciales", "Nunito X", "#0f0f13", "#8b5cf6"]
+];
+const size = f => f === "VT323" ? "24px" : f === "Tein Pixel" ? "13px" : f === "Tein Orbit" ? "16px" : "19px";
+const picker = document.getElementById("picker");
+picker.innerHTML = themes.map(([id, name, fam, font, bg, ac]) =>
+  `<button type="button" data-id="${id}" aria-pressed="${id === "32"}">` +
+  `<i class="sw" style="background:linear-gradient(135deg,${bg} 55%,${ac} 55%)"></i>` +
+  `<div><span style="font-family:'${font}',system-ui;font-size:${size(font)}">${name}</span><small>${fam}</small></div></button>`
+).join("");
+const shot = document.getElementById("shot");
+const cap = document.getElementById("cap");
+function pick(id) {
+  const t = themes.find(x => x[0] === id);
+  for (const b of picker.children) b.setAttribute("aria-pressed", b.dataset.id === id);
+  shot.src = `img/temas/${id}.webp`;
+  shot.alt = `Biblioteca de Tein con el tema ${t[1]}`;
+  cap.textContent = t[1];
+  cap.style.fontFamily = `'${t[3]}',system-ui`;
+  cap.style.fontSize = t[3] === "VT323" ? "28px" : t[3] === "Tein Pixel" ? "15px" : "22px";
+}
+picker.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(b.dataset.id); });
+pick("32");
+for (const [id] of themes) { const i = new Image(); i.loading = "lazy"; i.src = `img/temas/${id}.webp`; }
+
+const desks = [
+  ["pc-synthwave", "Retro Synthwave", "Biblioteca con el tema Retro Synthwave."],
+  ["pc-galeria", "Galería de temas", "La galería de temas, agrupada por familias, con vista previa en vivo."],
+  ["pc-skin", "Skin .wsz", "Reproduciendo con la skin Mac OS X Aqua importada."],
+  ["pc-reino", "Reino Flotante", "Biblioteca con el tema Reino Flotante."]
+];
+const tabs = document.getElementById("tabs");
+const desk = document.getElementById("desk");
+const deskCap = document.getElementById("desk-cap");
+tabs.innerHTML = desks.map(([f, label], i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${label}</button>`).join("");
+function show(i) {
+  const [f, , text] = desks[i];
+  for (const b of tabs.children) b.setAttribute("aria-pressed", b.dataset.i === String(i));
+  desk.src = `img/${f}.webp`;
+  desk.alt = "Tein en la compu: " + text;
+  deskCap.textContent = text;
+}
+tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(Number(b.dataset.i)); });
+show(0);
+
+for (const btn of document.querySelectorAll("[data-copy]")) {
+  btn.addEventListener("click", () => {
     navigator.clipboard?.writeText(btn.dataset.copy).then(() => {
       const old = btn.textContent;
-      btn.textContent = 'Copiado';
+      btn.textContent = "Copiado";
       setTimeout(() => { btn.textContent = old; }, 1400);
     });
   });
-});
+}
+}
 </script>
 </body>
 </html>

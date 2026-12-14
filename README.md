@@ -29,20 +29,25 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 ## Capturas
 
 <div align="center">
-  <img src="docs/screenshots/lib.png" width="19%" alt="Biblioteca">
-  <img src="docs/screenshots/albums.png" width="19%" alt="Álbumes">
-  <img src="docs/screenshots/search.png" width="19%" alt="Buscador">
-  <img src="docs/screenshots/player.png" width="19%" alt="Reproductor">
-  <img src="docs/screenshots/notification.png" width="19%" alt="Notificación">
+  <img src="site/img/temas/32.webp" width="19%" alt="Biblioteca con el tema Retro Synthwave">
+  <img src="site/img/temas/64.webp" width="19%" alt="Biblioteca con el tema Reino Flotante">
+  <img src="site/img/temas/12.webp" width="19%" alt="Biblioteca con el tema Frutiger Aero">
+  <img src="site/img/temas/68.webp" width="19%" alt="Biblioteca con el tema Gruta de Cristal">
+  <img src="site/img/temas/30.webp" width="19%" alt="Biblioteca con el tema XP Luna">
+  <br><sub>Cada tema cambia la app entera: su obra de arte de fondo, la tipografía de los títulos y los colores.</sub>
   <br><br>
-  <img src="docs/screenshots/tablet.png" width="78%" alt="Tablet">
-  <br>
-  <img src="docs/screenshots/temas.png" width="98%" alt="Diseños Amp Neón, Amp Lava, Frutiger Aero, Frutiger Aurora y Frutiger Metro">
-  <br>
-  <img src="docs/screenshots/temas-amp.png" width="98%" alt="Diseños Amp Circuito, Amp 8-bit, Amp Terminal, Amp Infierno y Amp Refresco">
-  <img src="docs/screenshots/temas-heroes.png" width="98%" alt="Diseños Héroe Arácnido, Caballero Nocturno, Hombre de Acero y Armadura de Hierro">
-  <img src="docs/screenshots/skins-1.4.png" width="98%" alt="Biblioteca con las skins Binario, Infierno Marciano, Mundo de Bloques y Gruta de Cristal">
-  <br><sub>En tablets: barra lateral y reproductor siempre visible al lado de tu música.</sub>
+  <img src="site/img/skins/base-2.91.webp" width="19%" alt="Skin base de Winamp 2.91">
+  <img src="site/img/skins/MacOSXAqua1-5.webp" width="19%" alt="Skin Mac OS X Aqua">
+  <img src="site/img/skins/XMMS-Turquoise.webp" width="19%" alt="Skin XMMS Turquoise">
+  <img src="site/img/skins/TopazAmp1-2.webp" width="19%" alt="Skin TopazAmp">
+  <img src="site/img/skins/Green-Dimension-V2.webp" width="19%" alt="Skin Green Dimension">
+  <br><sub>Skins <code>.wsz</code> importadas, dibujadas con sus propios bitmaps. Son de sus autores, del <a href="https://skins.webamp.org/">Winamp Skin Museum</a>; Tein no incluye ninguna.</sub>
+  <br><br>
+  <img src="site/img/pc-synthwave.webp" width="49%" alt="Tein en la PC con el tema Retro Synthwave">
+  <img src="site/img/pc-galeria.webp" width="49%" alt="Galería de temas en la PC">
+  <br><sub>En PC y notebooks: barra lateral, barra de reproducción y panel de Reproduciendo, Letras y Cola.</sub>
+  <br><br>
+  <sub>Capturas del diseño nuevo, que está en <code>main</code> y llega en la próxima versión. La 1.7.0 ya trae los 69 diseños de color y la importación de <code>.wsz</code>.</sub>
 </div>
 
 ## Funciones
