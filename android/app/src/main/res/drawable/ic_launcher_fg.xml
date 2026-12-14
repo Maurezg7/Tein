@@ -1,7 +1,8 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#FFFFFF" android:pathData="M61.5,15L41.5,63L53.5,63L48.5,86L58.5,86L73.5,53L61.5,53L71.5,15z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M34.5,83a12,10.5 0 1 0 24,0a12,10.5 0 1 0 -24,0z" />
+    <!-- Same drawing as docs/logo.svg, scaled into the adaptive icon safe zone. -->
+    <group android:scaleX="0.76" android:scaleY="0.76" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#FFFFFF" android:pathData="M36.37,42.69A8.17,8.17 0 1 1 38.09,26.53A12.9,12.9 0 0 1 63.6,23.61A10.32,10.32 0 1 1 69.05,42.69Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M54.61,46.19L44.75,69.86L53.63,69.86L49.93,86.88L56.22,86.88L68.43,62.46L59.55,62.46L63.83,46.19ZM39.57,84.66a8.88,7.77 0 1 0 17.76,0a8.88,7.77 0 1 0 -17.76,0Z" />
     </group>
 </vector>

@@ -452,7 +452,7 @@ fn shots() {
                 }
                 "wszgallery" => {
                     ui.set_current_tab(5);
-                    st.set_gallery_family(8);
+                    st.set_gallery_family(ui.global::<Palette>().get_families().row_count() as i32 - 1);
                     crate::app::gallery_for_shots(ui, 2);
                     (400, 820)
                 }

@@ -3149,6 +3149,470 @@ component Paper inherits Stage {
 }
 
 // The artwork of a theme. Put it behind the content; it does not take input.
+// 48 · Art deco sunburst over a gilded horizon.
+component Deco inherits Stage {
+    property <length> fr: root.tall ? min(root.width * 0.47, root.hz * 0.44) : min(root.width * 0.3, root.hz * 0.7);
+    property <length> fx: root.width * (root.tall ? 0.5 : 0.64);
+    property <length> fy: root.tall ? root.hz * 0.44 : root.hz * 0.9;
+    background: @linear-gradient(180deg, root.t.bg.mix(#000000, 0.4) 0%, root.t.bg 50%, root.t.bg-2 100%);
+    Glow {
+        cx: root.fx;
+        cy: root.fy;
+        r: root.fr * 1.7;
+        tint: root.t.accent;
+        strength: 0.3;
+    }
+    Shape {
+        commands: Shapes.deco-rays;
+        vh: 500;
+        x: root.fx - root.fr;
+        y: root.fy - root.fr;
+        width: root.fr * 2;
+        height: root.fr;
+        fill: @linear-gradient(0deg, root.t.glow.with-alpha(0.7) 0%, root.t.accent.with-alpha(0.45) 45%, root.t.accent.with-alpha(0.08) 100%);
+    }
+    Shape {
+        commands: Shapes.deco-arcs;
+        vh: 500;
+        x: root.fx - root.fr;
+        y: root.fy - root.fr;
+        width: root.fr * 2;
+        height: root.fr;
+        stroke: root.t.accent.with-alpha(0.85);
+        stroke-width: 1.5px;
+    }
+    Shape {
+        commands: Shapes.deco-core;
+        vh: 500;
+        x: root.fx - root.fr;
+        y: root.fy - root.fr;
+        width: root.fr * 2;
+        height: root.fr;
+        fill: @linear-gradient(0deg, root.t.accent 0%, root.t.glow 100%);
+    }
+    // Fluted panelling under the horizon, fading into the floor.
+    Shape {
+        commands: Shapes.deco-lines;
+        vh: 200;
+        y: root.fy + 8px;
+        width: root.width;
+        height: root.height - self.y;
+        stroke: root.t.accent.with-alpha(0.3);
+        stroke-width: 1px;
+    }
+    Rectangle {
+        y: root.fy + 8px;
+        width: root.width;
+        height: root.height - self.y;
+        background: @linear-gradient(180deg, root.t.bg-2.with-alpha(0) 0%, root.t.bg-2 80%);
+    }
+    // The gilded horizon runs behind the content, so it stays faint where text crosses it.
+    Rectangle {
+        y: root.fy;
+        width: root.width;
+        height: 2px;
+        background: root.t.accent.with-alpha(root.tall ? 0.4 : 0.7);
+    }
+    Rectangle {
+        y: root.fy + 5px;
+        width: root.width;
+        height: 1px;
+        background: root.t.accent.with-alpha(root.tall ? 0.22 : 0.4);
+    }
+}
+
+// 49 · Polished marble with a gilded vein.
+component Marble inherits Stage {
+    background: @linear-gradient(140deg, root.t.bg 0%, root.t.bg-2 50%, root.t.bg 100%);
+    Glow {
+        cx: root.width * 0.18;
+        cy: root.height * 0.22;
+        r: root.big * 0.55;
+        tint: root.t.surface-3;
+        strength: 0.35;
+    }
+    Glow {
+        cx: root.width * 0.86;
+        cy: root.height * 0.55;
+        r: root.big * 0.6;
+        tint: root.t.glow;
+        strength: 0.12;
+    }
+    Glow {
+        cx: root.width * 0.4;
+        cy: root.height * 0.92;
+        r: root.big * 0.5;
+        tint: root.t.surface-3;
+        strength: 0.25;
+    }
+    Shape {
+        commands: Shapes.marble-fine;
+        x: (root.width - root.big) / 2;
+        y: (root.height - root.big) / 2;
+        width: root.big;
+        height: root.big;
+        fill: root.t.glow.with-alpha(0.32);
+    }
+    Shape {
+        commands: Shapes.marble-veins;
+        x: (root.width - root.big) / 2;
+        y: (root.height - root.big) / 2;
+        width: root.big;
+        height: root.big;
+        fill: root.t.glow.with-alpha(0.55);
+    }
+    Shape {
+        commands: Shapes.marble-gold;
+        x: (root.width - root.big) / 2;
+        y: (root.height - root.big) / 2;
+        width: root.big;
+        height: root.big;
+        fill: root.t.accent.with-alpha(0.9);
+    }
+    // Polish: a soft diagonal sheen.
+    Rectangle {
+        width: root.width;
+        height: root.height;
+        background: @linear-gradient(120deg, #ffffff.with-alpha(0) 25%, #ffffff.with-alpha(root.t.light ? 0.4 : 0.07) 45%, #ffffff.with-alpha(0) 62%);
+    }
+}
+
+// 50 · Velvet curtains drawn back under a spotlight.
+component Curtain inherits Stage {
+    property <length> dw: root.width * (root.tall ? 0.3 : 0.22);
+    property <length> swag: max(root.height * 0.1, 46px);
+    property <brush> velvet: @linear-gradient(90deg, root.t.surface-3.mix(#000000, 0.45) 0%, root.t.surface-3 38%, root.t.surface-3.mix(root.t.bg-2, 0.45) 72%, root.t.surface-3.mix(#000000, 0.3) 100%);
+    background: @linear-gradient(180deg, root.t.bg-2.mix(#000000, 0.5) 0%, root.t.bg-2 60%, root.t.bg.mix(#000000, 0.3) 100%);
+    Shape {
+        commands: Shapes.spot-cone;
+        vw: 100;
+        vh: 100;
+        x: root.width * (root.tall ? 0.15 : 0.3);
+        y: 0;
+        width: root.width * (root.tall ? 0.7 : 0.4);
+        height: root.height * 0.93;
+        fill: @linear-gradient(180deg, root.t.glow.with-alpha(0.3) 0%, root.t.glow.with-alpha(0.1) 70%, root.t.glow.with-alpha(0) 100%);
+    }
+    Glow {
+        cx: root.width / 2;
+        cy: root.height * 0.93;
+        r: root.m * 0.6;
+        tint: root.t.glow;
+        strength: 0.35;
+    }
+    Rectangle {
+        y: root.height * 0.93;
+        width: root.width;
+        height: root.height - self.y;
+        background: @linear-gradient(180deg, root.t.accent.with-alpha(0.5) 0%, root.t.bg.mix(#000000, 0.4) 8%, root.t.bg.mix(#000000, 0.2) 100%);
+    }
+    Shape {
+        commands: Shapes.drape-left;
+        vw: 300;
+        x: 0;
+        y: 0;
+        width: root.dw;
+        height: root.height;
+        fill: root.velvet;
+    }
+    Shape {
+        commands: Shapes.drape-folds-left;
+        vw: 300;
+        x: 0;
+        width: root.dw;
+        height: root.height;
+        stroke: #000000.with-alpha(0.38);
+        stroke-width: 9px;
+    }
+    Shape {
+        commands: Shapes.drape-folds-left;
+        vw: 300;
+        x: 4px;
+        width: root.dw;
+        height: root.height;
+        stroke: root.t.glow.with-alpha(0.16);
+        stroke-width: 2px;
+    }
+    Shape {
+        commands: Shapes.drape-right;
+        vw: 300;
+        x: root.width - root.dw;
+        width: root.dw;
+        height: root.height;
+        fill: root.velvet;
+    }
+    Shape {
+        commands: Shapes.drape-folds-right;
+        vw: 300;
+        x: root.width - root.dw;
+        width: root.dw;
+        height: root.height;
+        stroke: #000000.with-alpha(0.38);
+        stroke-width: 9px;
+    }
+    Shape {
+        commands: Shapes.drape-folds-right;
+        vw: 300;
+        x: root.width - root.dw - 4px;
+        width: root.dw;
+        height: root.height;
+        stroke: root.t.glow.with-alpha(0.16);
+        stroke-width: 2px;
+    }
+    // Gold cords at the gather of each curtain.
+    Rectangle {
+        x: -4px;
+        y: root.height * 0.63;
+        width: root.dw * 0.44;
+        height: 7px;
+        border-radius: 3.5px;
+        background: root.t.accent;
+    }
+    Rectangle {
+        x: root.width - root.dw * 0.44 + 4px;
+        y: root.height * 0.63;
+        width: root.dw * 0.44;
+        height: 7px;
+        border-radius: 3.5px;
+        background: root.t.accent;
+    }
+    Shape {
+        commands: Shapes.valance;
+        vh: 150;
+        y: 0;
+        width: root.width;
+        height: root.swag;
+        fill: @linear-gradient(180deg, root.t.surface-3.mix(#000000, 0.4) 0%, root.t.surface-3 75%);
+    }
+    Shape {
+        commands: Shapes.valance-trim;
+        vh: 150;
+        y: 0;
+        width: root.width;
+        height: root.swag;
+        stroke: root.t.accent;
+        stroke-width: 3px;
+    }
+    Shape {
+        commands: Shapes.tassels;
+        vh: 150;
+        y: 0;
+        width: root.width;
+        height: root.swag;
+        fill: root.t.accent;
+    }
+}
+
+// 51 · Satin ribbons.
+component Silk inherits Stage {
+    background: @linear-gradient(160deg, root.t.bg 0%, root.t.bg 35%, root.t.bg-2 100%);
+    Glow {
+        cx: root.width * 0.75;
+        cy: root.height * 0.18;
+        r: root.big * 0.5;
+        tint: root.t.glow;
+        strength: 0.3;
+    }
+    Shape {
+        commands: Shapes.silk-3;
+        width: root.width;
+        height: root.height;
+        fill: @linear-gradient(150deg, root.t.accent.with-alpha(0.06) 0%, root.t.glow.with-alpha(0.5) 40%, root.t.accent.with-alpha(0.25) 60%, root.t.accent.with-alpha(0.05) 100%);
+    }
+    Shape {
+        commands: Shapes.silk-2;
+        width: root.width;
+        height: root.height;
+        fill: @linear-gradient(170deg, root.t.accent.with-alpha(0.15) 0%, root.t.accent.with-alpha(0.55) 35%, root.t.glow.with-alpha(0.7) 50%, root.t.accent.with-alpha(0.3) 70%, root.t.accent.with-alpha(0.08) 100%);
+    }
+    Shape {
+        commands: Shapes.silk-1;
+        width: root.width;
+        height: root.height;
+        fill: @linear-gradient(165deg, root.t.surface-3.with-alpha(0.35) 0%, root.t.glow.with-alpha(0.75) 30%, root.t.accent.with-alpha(0.6) 48%, root.t.surface-3.with-alpha(0.5) 68%, root.t.glow.with-alpha(0.35) 100%);
+    }
+    Shape {
+        commands: Shapes.sparkles;
+        x: (root.width - root.big) / 2;
+        y: 0;
+        width: root.big;
+        height: root.big;
+        fill: root.t.glow.with-alpha(0.5);
+    }
+}
+
+// 52 · Zen garden: ink mountains, a red sun and a blossoming branch.
+component Zen inherits Stage {
+    property <length> sr: root.m * (root.tall ? 0.15 : 0.12);
+    property <length> sx: root.width * (root.tall ? 0.72 : 0.74);
+    property <length> sy: root.hz * (root.tall ? 0.3 : 0.32);
+    property <length> bw: root.width * (root.tall ? 0.95 : 0.5);
+    property <color> ink: root.t.text;
+    background: @linear-gradient(180deg, root.t.bg 0%, root.t.bg 45%, root.t.bg-2 100%);
+    Glow {
+        cx: root.sx;
+        cy: root.sy;
+        r: root.sr * 3.4;
+        tint: root.t.accent;
+        strength: 0.18;
+    }
+    Disc {
+        cx: root.sx;
+        cy: root.sy;
+        r: root.sr;
+        background: root.t.accent.with-alpha(0.9);
+    }
+    Shape {
+        commands: Shapes.ink-far;
+        vh: 300;
+        y: root.hz - self.height * 0.72;
+        width: root.width;
+        height: root.hz * 0.5;
+        fill: @linear-gradient(180deg, root.ink.with-alpha(0.2) 0%, root.ink.with-alpha(0.03) 85%);
+    }
+    Shape {
+        commands: Shapes.ink-mid;
+        vh: 300;
+        y: root.hz - self.height * 0.5;
+        width: root.width;
+        height: root.hz * 0.42;
+        fill: @linear-gradient(180deg, root.ink.with-alpha(0.32) 0%, root.ink.with-alpha(0.05) 85%);
+    }
+    Shape {
+        commands: Shapes.ink-near;
+        vh: 300;
+        y: root.hz - self.height * 0.28;
+        width: root.width;
+        height: root.hz * 0.36;
+        fill: @linear-gradient(180deg, root.ink.with-alpha(0.5) 0%, root.ink.with-alpha(0.08) 85%);
+    }
+    Rectangle {
+        y: root.hz * 0.92;
+        width: root.width;
+        height: root.height - self.y;
+        background: @linear-gradient(180deg, root.t.bg-2.with-alpha(0) 0%, root.t.bg-2 45%);
+    }
+    Shape {
+        commands: Shapes.falling-petals;
+        x: (root.width - root.big) / 2;
+        y: 0;
+        width: root.big;
+        height: root.big;
+        fill: root.t.glow.with-alpha(0.55);
+    }
+    Shape {
+        commands: Shapes.branch;
+        vw: 600;
+        vh: 300;
+        x: 0;
+        y: 0;
+        width: root.bw;
+        height: root.bw / 2;
+        // On phones the branch crosses the page title, so it is drawn as a light wash there.
+        fill: root.ink.with-alpha(root.tall ? 0.4 : 0.88);
+    }
+    Shape {
+        commands: Shapes.blossoms;
+        vw: 600;
+        vh: 300;
+        x: 0;
+        y: 0;
+        width: root.bw;
+        height: root.bw / 2;
+        fill: root.t.glow.with-alpha(0.94);
+    }
+    Shape {
+        commands: Shapes.blossom-hearts;
+        vw: 600;
+        vh: 300;
+        x: 0;
+        y: 0;
+        width: root.bw;
+        height: root.bw / 2;
+        fill: root.t.accent;
+    }
+}
+
+// Out-of-focus light with a brighter rim, as in a photo taken at a party.
+component Bokeh inherits Disc {
+    in property <color> tint: #ffffff;
+    in property <float> a: 0.3;
+    background: @radial-gradient(circle, self.tint.with-alpha(self.a * 0.45) 0%, self.tint.with-alpha(self.a * 0.6) 55%, self.tint.with-alpha(self.a) 66%, self.tint.with-alpha(0) 71%);
+}
+
+// 53 · Gala: two champagne flutes, rising bubbles and lights.
+component Gala inherits Stage {
+    property <length> gs: root.tall ? min(root.width * 0.82, root.hz * 0.62) : min(root.width * 0.42, root.height * 0.74);
+    property <length> gx: root.width * (root.tall ? 0.5 : 0.68) - root.gs / 2;
+    property <length> gy: root.tall ? root.hz * 0.06 : root.height * 0.12;
+    background: @linear-gradient(180deg, root.t.bg.mix(#000000, 0.3) 0%, root.t.bg 45%, root.t.bg-2 100%);
+    for b in [
+        { x: 0.08, y: 0.12, r: 0.09, g: true },
+        { x: 0.3, y: 0.06, r: 0.05, g: false },
+        { x: 0.92, y: 0.1, r: 0.07, g: false },
+        { x: 0.18, y: 0.42, r: 0.06, g: false },
+        { x: 0.84, y: 0.4, r: 0.1, g: true },
+        { x: 0.5, y: 0.3, r: 0.04, g: true },
+        { x: 0.1, y: 0.72, r: 0.08, g: true },
+        { x: 0.62, y: 0.62, r: 0.05, g: false },
+        { x: 0.9, y: 0.82, r: 0.06, g: true },
+        { x: 0.38, y: 0.88, r: 0.07, g: false },
+    ]: Bokeh {
+        cx: root.width * b.x;
+        cy: root.height * b.y;
+        r: root.m * b.r;
+        tint: b.g ? root.t.glow : root.t.accent;
+        a: 0.24;
+    }
+    Shape {
+        commands: Shapes.rising-bubbles;
+        x: (root.width - root.big) / 2;
+        y: (root.height - root.big) / 2;
+        width: root.big;
+        height: root.big;
+        fill: root.t.glow.with-alpha(0.4);
+    }
+    Glow {
+        cx: root.gx + root.gs / 2;
+        cy: root.gy + root.gs * 0.3;
+        r: root.gs * 0.75;
+        tint: root.t.accent;
+        strength: 0.3;
+    }
+    Shape {
+        commands: Shapes.flutes-wine;
+        vw: 600;
+        vh: 600;
+        x: root.gx;
+        y: root.gy;
+        width: root.gs;
+        height: root.gs;
+        fill: @linear-gradient(180deg, root.t.glow.with-alpha(0.95) 0%, root.t.accent 60%, root.t.accent.mix(#000000, 0.2) 100%);
+    }
+    Shape {
+        commands: Shapes.flutes-fizz;
+        vw: 600;
+        vh: 600;
+        x: root.gx;
+        y: root.gy;
+        width: root.gs;
+        height: root.gs;
+        fill: #ffffff.with-alpha(0.75);
+    }
+    Shape {
+        commands: Shapes.flutes;
+        vw: 600;
+        vh: 600;
+        x: root.gx;
+        y: root.gy;
+        width: root.gs;
+        height: root.gs;
+        fill: #ffffff.with-alpha(0.07);
+        stroke: root.t.glow.with-alpha(0.85);
+        stroke-width: 1.5px;
+    }
+}
+
 export component Scene inherits Rectangle {
     in property <Theme> t;
     clip: true;
@@ -3201,4 +3665,10 @@ export component Scene inherits Rectangle {
     if root.t.art == 45: Cloudy { t: root.t; width: root.width; height: root.height; }
     if root.t.art == 46: Mixtape { t: root.t; width: root.width; height: root.height; }
     if root.t.art == 47: Paper { t: root.t; width: root.width; height: root.height; }
+    if root.t.art == 48: Deco { t: root.t; width: root.width; height: root.height; }
+    if root.t.art == 49: Marble { t: root.t; width: root.width; height: root.height; }
+    if root.t.art == 50: Curtain { t: root.t; width: root.width; height: root.height; }
+    if root.t.art == 51: Silk { t: root.t; width: root.width; height: root.height; }
+    if root.t.art == 52: Zen { t: root.t; width: root.width; height: root.height; }
+    if root.t.art == 53: Gala { t: root.t; width: root.width; height: root.height; }
 }

@@ -569,8 +569,7 @@ impl Engine {
     fn open(&mut self, track: &Track) -> Result<(rodio::Player, f32, (u32, u32, u8)), String> {
         use rodio::Source;
         if self.device.is_none() {
-            let mut device =
-                rodio::DeviceSinkBuilder::open_default_sink().map_err(|e| e.to_string())?;
+            let mut device = open_output().map_err(|e| e.to_string())?;
             device.log_on_drop(false);
             self.device = Some(device);
         }
@@ -649,6 +648,24 @@ impl Engine {
             sample_rate_hz: self.sample_rate_hz,
             channels: self.channels,
         }));
+    }
+}
+
+/// Opens the default audio output. A broken or vanished device can make cpal report the same
+/// error thousands of times per second, and rodio's default handler prints every one of them,
+/// which fills the log (and a tmpfs /tmp) in minutes.
+fn open_output() -> Result<rodio::MixerDeviceSink, rodio::DeviceSinkError> {
+    rodio::DeviceSinkBuilder::from_default_device()
+        .and_then(|b| b.with_error_callback(stream_error).open_sink_or_fallback())
+        .or_else(|_| rodio::DeviceSinkBuilder::open_default_sink())
+}
+
+/// Logs stream errors with exponential backoff: the 1st, 2nd, 4th, 8th... occurrence.
+fn stream_error(err: rodio::CpalError) {
+    static SEEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = SEEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    if n.is_power_of_two() {
+        eprintln!("audio stream error (x{n}): {err}");
     }
 }
 

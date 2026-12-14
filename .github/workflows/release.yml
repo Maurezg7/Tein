@@ -1,0 +1,303 @@
+name: Publicar versión
+# Builds every download of the version in Cargo.toml and publishes three releases, as before:
+# v<versión> (the APK, marked latest), desktop-v<versión> (Windows and Linux) and bsd-v<versión>.
+# Start it from Actions → "Publicar versión" → Run workflow on main, or push the tag v<versión>.
+# Nothing is published unless every build passes.
+on:
+  workflow_dispatch:
+    inputs:
+      clave_nueva:
+        description: "Publicar aunque el APK no tenga la firma de la versión anterior (no se instala encima: hay que desinstalar la anterior)"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Comprobar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: v
+        name: Versión, novedades y clave de firma
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEYSTORE: ${{ secrets.TEIN_KEYSTORE_BASE64 != '' && secrets.TEIN_KEYSTORE_PASSWORD != '' }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [[ $GITHUB_REF_TYPE == branch && $GITHUB_REF_NAME != main ]]; then
+            echo "::error::Publicá desde main, no desde $GITHUB_REF_NAME"; exit 1
+          fi
+          if [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME != "v$version" ]]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con la versión $version de Cargo.toml"; exit 1
+          fi
+          for tag in "v$version" "desktop-v$version" "bsd-v$version"; do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "::error::Ya existe la release $tag: subí la versión en Cargo.toml"; exit 1
+            fi
+          done
+          if ! awk -v h="## $version" '$0 == h {on = 1; next} /^## / {on = 0} on' NOVEDADES.md | grep -q '[^[:space:]]'; then
+            echo "::error::Falta la sección \"## $version\" en NOVEDADES.md"; exit 1
+          fi
+          if [[ $HAS_KEYSTORE != true ]]; then
+            echo "::error::Faltan los secretos TEIN_KEYSTORE_BASE64 y TEIN_KEYSTORE_PASSWORD con la clave de firma del APK"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    outputs:
+      misma_clave: ${{ steps.firma.outputs.misma_clave }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Herramientas
+        run: |
+          # Skia for 32-bit ARM is built from source and needs the room.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          rustup update stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo install cargo-ndk --locked
+      - name: NDK r30
+        # With an older NDK the app builds but closes on launch (see the README).
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2> /dev/null | sort -V | tail -1)
+          if [[ -z $ndk || $(basename "$ndk" | cut -d. -f1) -lt 30 ]]; then
+            (yes || :) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;30.0.16248370" > /dev/null
+            ndk=$ANDROID_HOME/ndk/30.0.16248370
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+      - name: Compilar y firmar
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TEIN_KEYSTORE_BASE64 }}
+          TEIN_KEYSTORE_PASSWORD: ${{ secrets.TEIN_KEYSTORE_PASSWORD }}
+          TEIN_KEY_ALIAS: ${{ secrets.TEIN_KEY_ALIAS }}
+          TEIN_KEY_PASSWORD: ${{ secrets.TEIN_KEY_PASSWORD }}
+          ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
+        run: |
+          export TEIN_KEYSTORE=$RUNNER_TEMP/tein-release.jks
+          trap 'rm -f "$TEIN_KEYSTORE"' EXIT
+          (umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$TEIN_KEYSTORE")
+          ./build-apk.sh arm64-v8a armeabi-v7a
+          mkdir -p dist
+          cp target/apk/tein.apk dist/Tein.apk
+      - id: firma
+        name: Comparar la firma con la del APK publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAVE_NUEVA: ${{ inputs.clave_nueva }}
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$apksigner" verify dist/Tein.apk
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern Tein.apk --dir "$RUNNER_TEMP/anterior"
+          nueva=$("$apksigner" verify --print-certs dist/Tein.apk | grep 'certificate SHA-256 digest')
+          anterior=$("$apksigner" verify --print-certs "$RUNNER_TEMP/anterior/Tein.apk" | grep 'certificate SHA-256 digest')
+          if [[ $nueva == "$anterior" ]]; then
+            echo "misma_clave=true" >> "$GITHUB_OUTPUT"
+          elif [[ $CLAVE_NUEVA == true ]]; then
+            echo "::warning::El APK tiene otra firma que la versión anterior: no se instala encima de ella."
+            echo "misma_clave=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::El APK no tiene la firma de la versión publicada, así que no se instalaría encima. Revisá el secreto TEIN_KEYSTORE_BASE64, o volvé a ejecutar marcando la opción de clave nueva."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/Tein.apk
+          if-no-files-found: error
+
+  linux:
+    name: Linux
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The packages ask for glibc 2.35 or newer, so the program is built on Ubuntu 22.04.
+      - name: Compilar, probar y empaquetar .deb (Ubuntu 22.04)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e ACOUSTID_KEY -e HOST_ID="$(id -u):$(id -g)" ubuntu:22.04 bash -euo pipefail -c '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends ca-certificates curl build-essential pkg-config file \
+              xvfb xauth fonts-dejavu-core libasound2-dev libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+              libgl1-mesa-dev libx11-6 libxcursor1 libxi6 libxrandr2 > /dev/null
+            curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal
+            . "$HOME/.cargo/env"
+            cargo build --locked --release --bin tein-desktop
+            SLINT_BACKEND=winit-software xvfb-run -a packaging/desktop/smoke.sh "$PWD/target/release/tein-desktop"
+            packaging/desktop/package.sh deb target/release/tein-desktop dist
+            chown -R "$HOST_ID" target dist'
+      - name: Empaquetar .rpm (Fedora)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e HOST_ID="$(id -u):$(id -g)" fedora:latest bash -euo pipefail -c '
+            dnf install -y -q rpm-build file > /dev/null
+            packaging/desktop/package.sh rpm target/release/tein-desktop dist
+            chown -R "$HOST_ID" dist'
+      - name: Empaquetar .pkg.tar.zst (Arch)
+        run: |
+          # makepkg does not run as root: it builds as a user with the runner's id.
+          docker run --rm -v "$PWD:/src" -w /src -e HOST_UID="$(id -u)" archlinux:base-devel bash -euo pipefail -c '
+            pacman -Sy --noconfirm archlinux-keyring > /dev/null
+            pacman -Su --noconfirm --needed file > /dev/null
+            useradd -m -u "$HOST_UID" builder
+            su builder -c "packaging/desktop/package.sh arch target/release/tein-desktop dist"'
+      - name: Empaquetar .xbps (Void glibc)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e HOST_ID="$(id -u):$(id -g)" ghcr.io/void-linux/void-glibc-full:latest sh -euc '
+            xbps-install -Syu xbps > /dev/null
+            xbps-install -yu > /dev/null
+            xbps-install -y bash file > /dev/null
+            bash packaging/desktop/package.sh void target/release/tein-desktop dist
+            chown -R "$HOST_ID" dist'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pkg.tar.zst
+            dist/*.xbps
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 zip
+          rustup update stable
+          rustup target add x86_64-pc-windows-gnu
+      - name: Compilar con MinGW-w64
+        run: cargo build --locked --release --bin tein-desktop --target x86_64-pc-windows-gnu
+      - name: Empaquetar ZIP
+        run: packaging/desktop/package.sh windows target/x86_64-pc-windows-gnu/release/tein-desktop.exe dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  freebsd:
+    name: FreeBSD
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: vmactions/freebsd-vm@v1
+        env:
+          ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
+        with:
+          release: "14.3"
+          usesh: true
+          envs: ACOUSTID_KEY
+          run: sh packaging/desktop/freebsd.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freebsd
+          path: tein-*-freebsd-x86_64.tar.xz
+          if-no-files-found: error
+
+  publish:
+    name: Publicar
+    needs: [check, android, linux, windows, freebsd]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Crear las releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.check.outputs.version }}
+          MISMA_CLAVE: ${{ needs.android.outputs.misma_clave }}
+        run: |
+          set -euo pipefail
+          # Release notes: the section of this version in NOVEDADES.md.
+          awk -v h="## $V" '$0 == h {on = 1; next} /^## / {on = 0} on' NOVEDADES.md | sed -e '/./,$!d' > cambios.md
+          {
+            echo "Tein $V para Android (ARM64 + ARM32):"
+            echo
+            cat cambios.md
+            echo
+            if [[ $MISMA_CLAVE == true ]]; then
+              echo "Se instala encima de la versión anterior."
+            else
+              echo "Este APK tiene una firma nueva y no se instala encima de la versión anterior: desinstalala primero. Se pierden las listas, los favoritos y los ajustes guardados en la app; la música no se borra."
+            fi
+          } > notas-android.md
+          {
+            echo "Tein $V para Windows, Debian, Fedora, Arch y Void Linux (PC x86-64):"
+            echo
+            cat cambios.md
+            echo
+            echo "Instalación por sistema en el [README](https://github.com/Maurezg7/Tein#instalación-en-pc). Compará cada descarga con SHA256SUMS. El ejecutable de Windows no tiene firma Authenticode."
+          } > notas-pc.md
+          {
+            echo "Tein $V para FreeBSD 14 x86-64:"
+            echo
+            cat cambios.md
+            echo
+            echo "Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real. Instalación en el [README](https://github.com/Maurezg7/Tein#instalación-en-freebsd)."
+          } > notas-bsd.md
+
+          mkdir pc bsd
+          pc_files=("Tein-$V-windows-x64.zip" "tein_$V-1_amd64.deb" "tein-$V-1.x86_64.rpm" "tein-$V-1-x86_64.pkg.tar.zst" "tein-${V}_1.x86_64.xbps")
+          cp "out/windows/${pc_files[0]}" pc/
+          for f in "${pc_files[@]:1}"; do cp "out/linux/$f" pc/; done
+          (cd pc && sha256sum "${pc_files[@]}" > SHA256SUMS)
+          cp "out/freebsd/tein-$V-freebsd-x86_64.tar.xz" bsd/
+          (cd bsd && sha256sum "tein-$V-freebsd-x86_64.tar.xz" > SHA256SUMS)
+          cat pc/SHA256SUMS bsd/SHA256SUMS
+
+          # A re-run after a partial failure skips the releases that already exist.
+          crear() {
+            if gh release view "$1" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "Ya existe $1"
+            else
+              gh release create "$1" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" "${@:2}"
+            fi
+          }
+          # The PC and FreeBSD releases are not "latest", so releases/latest/download/Tein.apk keeps pointing at the APK.
+          crear "desktop-v$V" pc/* --title "Tein $V para PC (Windows y Linux)" --notes-file notas-pc.md --latest=false
+          crear "bsd-v$V" bsd/* --title "Tein $V — FreeBSD x86-64" --notes-file notas-bsd.md --prerelease --latest=false
+          crear "v$V" out/android/Tein.apk --title "Tein $V" --notes-file notas-android.md --latest

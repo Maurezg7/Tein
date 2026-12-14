@@ -25,4 +25,4 @@ Después de instalar un paquete de Linux, ejecutá `packaging/desktop/smoke.sh` 
 
 Se instaló el paquete con APT en Debian 12, DNF en Fedora 44, pacman en Arch y XBPS en Void glibc. En los cuatro contenedores el programa arrancó en X11 virtual y escaneó una canción de prueba. El ejecutable del ZIP abrió una ventana y encontró un WAV en la carpeta Música de Windows bajo Wine 11; no se probó en Windows nativo. Estas pruebas no verifican la salida de sonido en hardware real.
 
-La versión sale de `Cargo.toml`. Publicá los paquetes de PC con `gh release create --latest=false`, para que el enlace `releases/latest/download/Tein.apk` del README siga apuntando al APK.
+La versión sale de `Cargo.toml`. El workflow **Publicar versión** compila y publica todos los paquetes (ver [Publicar una versión](../../README.md#publicar-una-versión)). Si los publicás a mano, usá `gh release create --latest=false`, para que el enlace `releases/latest/download/Tein.apk` del README siga apuntando al APK.

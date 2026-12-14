@@ -2157,8 +2157,9 @@ fn apply_wsz_skin(ui: &AppWindow, core: &mut Core, skin: &crate::wsz::WszSkin) {
         gloss: false,
         light: false,
         skin: true,
-        // "Mis skins" in the gallery, drawn on the LCD deck with the skin's display font.
-        family: 8,
+        // "Mis skins" (the last family) in the gallery, drawn on the LCD deck with the skin's
+        // display font.
+        family: pal.get_families().row_count() as i32 - 1,
         art: 6,
         glow: rgb_color(skin.lcd_text),
         font: 1,

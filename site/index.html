@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tein · Reproductor de música con 69 temas y skins de Winamp</title>
-<meta name="description" content="Tein: reproductor de música liviano hecho en Rust para Android, Windows, Linux y FreeBSD. 69 temas con obra de arte, skins .wsz de Winamp, espectro FFT real, letras .lrc, EQ de 10 bandas y descargas. Gratis, sin anuncios ni cuentas.">
+<title>Tein · Reproductor de música con 88 temas y skins de Winamp</title>
+<meta name="description" content="Tein: reproductor de música liviano hecho en Rust para Android, Windows, Linux y FreeBSD. 88 temas con obra de arte, skins .wsz de Winamp, espectro FFT real, letras .lrc, EQ de 10 bandas y descargas. Gratis, sin anuncios ni cuentas.">
 <meta name="theme-color" content="#0c0816">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Tein · 69 temas y skins de Winamp">
+<meta property="og:title" content="Tein · 88 temas y skins de Winamp">
 <meta property="og:description" content="Reproductor de música liviano para Android, Windows, Linux y FreeBSD. Gratis, sin anuncios ni cuentas.">
 <meta property="og:image" content="https://maurezg7.github.io/Tein/site/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -21,6 +21,7 @@
 @font-face{font-family:"Tein Pixel";src:url(fonts/TeinPixel-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"Tein Cartoon";src:url(fonts/TeinCartoon-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"Cinzel X";src:url(fonts/Cinzel-Bold.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Tein Gala";src:url(fonts/TeinGala-Bold.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"VT323";src:url(fonts/VT323-Regular.ttf) format("truetype");font-display:swap}
 :root{
   --bg:#0c0816;--panel:#161124;--panel-hi:#1e1732;--line:#2b2242;--line-hi:#47356e;
@@ -81,7 +82,6 @@ nav .cta:hover{background:#7c4df0;color:#fff}
 /* Secciones */
 section{padding:76px 0;border-bottom:1px solid rgba(43,34,66,.75)}
 .head{margin-bottom:34px}
-.soon{display:inline-block;margin-top:14px;font-size:14px;color:#e9d5ff;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.35);border-radius:12px;padding:8px 13px}
 
 /* Temas */
 .themes{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:center}
@@ -161,7 +161,7 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
 </head>
 <body>
 <div class="topbar"><div class="wrap"><header>
-  <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver" data-ver="apk">1.7.0</span></a>
+  <a class="brand" href="#"><img src="logo.svg" alt="">Tein <span class="ver" data-ver="apk">1.8.0</span></a>
   <nav>
     <a class="hide" href="#temas">Temas</a>
     <a class="hide" href="#skins">Skins</a>
@@ -174,7 +174,7 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
 
 <div class="hero"><div class="wrap">
   <div>
-    <h1><b>69 temas</b> para tu música</h1>
+    <h1><b>88 temas</b> para tu música</h1>
     <p class="lead">Un reproductor liviano hecho en Rust: cada tema cambia la app entera, con su obra de arte, su tipografía y sus colores. Y si extrañás Winamp, cargá tus skins <code>.wsz</code>.</p>
     <div class="actions">
       <a class="btn main" id="hero-dl" data-dl="apk" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar para Android</a>
@@ -182,12 +182,12 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
     </div>
     <ul class="plat" aria-label="Descarga directa por sistema">
       <li><a data-dl="apk" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Android</a></li>
-      <li><a data-dl="win" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">Windows</a></li>
-      <li><a data-dl="deb" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Debian / Ubuntu</a></li>
-      <li><a data-dl="rpm" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Fedora</a></li>
-      <li><a data-dl="arch" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Arch</a></li>
-      <li><a data-dl="void" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Void</a></li>
-      <li><a data-dl="bsd" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">FreeBSD</a></li>
+      <li><a data-dl="win" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/Tein-1.8.0-windows-x64.zip">Windows</a></li>
+      <li><a data-dl="deb" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein_1.8.0-1_amd64.deb">Debian / Ubuntu</a></li>
+      <li><a data-dl="rpm" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0-1.x86_64.rpm">Fedora</a></li>
+      <li><a data-dl="arch" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0-1-x86_64.pkg.tar.zst">Arch</a></li>
+      <li><a data-dl="void" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0_1.x86_64.xbps">Void</a></li>
+      <li><a data-dl="bsd" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.8.0/tein-1.8.0-freebsd-x86_64.tar.xz">FreeBSD</a></li>
     </ul>
     <p class="small" id="hero-note">APK de 22 MB para Android 8.0 a 15 (ARM de 32 y 64 bits). En PC: Windows 10/11 y Linux de 64 bits. Software libre con licencia MIT.</p>
     <ul class="facts"><li>Gratis</li><li>Sin anuncios ni cuentas</li><li>Funciona sin Internet</li></ul>
@@ -203,8 +203,7 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
 <section id="temas">
   <div class="head">
     <h2>Tocás un tema y cambia toda la app</h2>
-    <p class="sub">Cada uno trae una escena de fondo dibujada con vectores y pintada con su paleta, la tipografía de sus títulos y sus colores en botones, listas y reproductor. Son 69, agrupados en familias: esenciales, Winamp, Frutiger, retro, fantasía y terror, héroes, juegos y animación.</p>
-    <p class="soon">Las obras de arte y la galería de temas llegan en la próxima versión. La 1.7.0 ya trae los 69 diseños de color.</p>
+    <p class="sub">Cada uno trae una escena de fondo dibujada con vectores y pintada con su paleta, la tipografía de sus títulos y sus colores en botones, listas y reproductor. Son 88, agrupados en familias: esenciales, Winamp, Frutiger, retro, fantasía y terror, héroes, juegos, animación, elegantes y estaciones.</p>
   </div>
   <div class="themes">
     <div class="picker" id="picker" aria-label="Elegí un tema para verlo"></div>
@@ -219,7 +218,6 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
   <div class="head">
     <h2>Skins de Winamp de verdad</h2>
     <p class="sub">Importá cualquier skin <code>.wsz</code> y Tein dibuja la ventana clásica con sus propios bitmaps: botones, números del tiempo, marquesina con su fuente, <code>kbps</code>/<code>kHz</code>, volumen y balance. El resto de la app toma sus colores.</p>
-    <p class="soon">El dibujo con los bitmaps de la skin llega en la próxima versión. La 1.7.0 ya importa <code>.wsz</code> y toma su paleta.</p>
   </div>
   <div class="wa">
     <div><b>Espectro real</b><p>FFT en vivo con picos que caen y osciloscopio al tocarlo.</p></div>
@@ -293,7 +291,7 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
 <section id="descargas">
   <div class="sec-head">
     <div>
-      <h2>Descargas · Tein <span data-ver="desktop">1.7.0</span></h2>
+      <h2>Descargas · Tein <span data-ver="desktop">1.8.0</span></h2>
       <p class="sub">Elegí tu sistema. Todos los paquetes son gratuitos y sin instaladores ocultos.</p>
     </div>
   </div>
@@ -301,56 +299,56 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
   <div class="dl-grid">
     <div class="dl-card featured">
       <div>
-        <div class="dl-top"><span class="dl-name">Android</span><span class="dl-tag" data-ver="apk">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Android</span><span class="dl-tag" data-ver="apk">1.8.0</span></div>
         <p class="dl-desc">ARM64 + ARM32 · Android 8.0 a 15 · con widget</p>
       </div>
       <a class="dl-btn" data-dl="apk" href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk">Descargar Tein.apk</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Windows x64</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Windows x64</span><span class="dl-tag" data-ver="desktop">1.8.0</span></div>
         <p class="dl-desc">ZIP portátil · descomprimí y ejecutá Tein.exe</p>
       </div>
-      <a class="dl-btn" data-dl="win" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip">Descargar ZIP</a>
+      <a class="dl-btn" data-dl="win" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/Tein-1.8.0-windows-x64.zip">Descargar ZIP</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Debian / Ubuntu</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Debian / Ubuntu</span><span class="dl-tag" data-ver="desktop">1.8.0</span></div>
         <p class="dl-desc">Paquete <code>.deb</code> para amd64</p>
       </div>
-      <a class="dl-btn" data-dl="deb" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb">Descargar DEB</a>
+      <a class="dl-btn" data-dl="deb" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein_1.8.0-1_amd64.deb">Descargar DEB</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Fedora</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Fedora</span><span class="dl-tag" data-ver="desktop">1.8.0</span></div>
         <p class="dl-desc">Paquete <code>.rpm</code> para x86_64</p>
       </div>
-      <a class="dl-btn" data-dl="rpm" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm">Descargar RPM</a>
+      <a class="dl-btn" data-dl="rpm" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0-1.x86_64.rpm">Descargar RPM</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Arch Linux</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Arch Linux</span><span class="dl-tag" data-ver="desktop">1.8.0</span></div>
         <p class="dl-desc">Paquete <code>.pkg.tar.zst</code> para pacman</p>
       </div>
-      <a class="dl-btn" data-dl="arch" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst">Descargar pkg.tar.zst</a>
+      <a class="dl-btn" data-dl="arch" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0-1-x86_64.pkg.tar.zst">Descargar pkg.tar.zst</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">Void Linux</span><span class="dl-tag" data-ver="desktop">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">Void Linux</span><span class="dl-tag" data-ver="desktop">1.8.0</span></div>
         <p class="dl-desc">Paquete <code>.xbps</code> para x86_64 (glibc)</p>
       </div>
-      <a class="dl-btn" data-dl="void" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps">Descargar XBPS</a>
+      <a class="dl-btn" data-dl="void" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0_1.x86_64.xbps">Descargar XBPS</a>
     </div>
     <div class="dl-card">
       <div>
-        <div class="dl-top"><span class="dl-name">FreeBSD 14</span><span class="dl-tag" data-ver="bsd">1.7.0</span></div>
+        <div class="dl-top"><span class="dl-name">FreeBSD 14</span><span class="dl-tag" data-ver="bsd">1.8.0</span></div>
         <p class="dl-desc">Binario precompilado <code>tar.xz</code> x86-64</p>
       </div>
-      <a class="dl-btn" data-dl="bsd" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz">Descargar tar.xz</a>
+      <a class="dl-btn" data-dl="bsd" href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.8.0/tein-1.8.0-freebsd-x86_64.tar.xz">Descargar tar.xz</a>
     </div>
   </div>
 
-  <p class="small" style="margin-top:16px">Verificá la integridad de los paquetes de PC con los <a data-dl="sums" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">GitHub Releases</a>.</p>
+  <p class="small" style="margin-top:16px">Verificá la integridad de los paquetes de PC con los <a data-dl="sums" href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/SHA256SUMS">SHA-256 publicados</a>. Todas las versiones están en <a href="https://github.com/Maurezg7/Tein/releases">GitHub Releases</a>.</p>
 
   <div class="install-box">
     <div class="ibox">
@@ -371,16 +369,16 @@ footer{padding:38px 0 54px;color:var(--muted);font-size:14px;display:flex;justif
     </div>
     <div class="ibox">
       <h3>Instalar rápido en Linux</h3>
-      <div class="cmd"><span data-cmd="arch">sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst</span><button type="button" data-cmd="arch" data-copy="sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst">Copiar</button></div>
-      <div class="cmd"><span data-cmd="deb">sudo apt install ./tein_1.7.0-1_amd64.deb</span><button type="button" data-cmd="deb" data-copy="sudo apt install ./tein_1.7.0-1_amd64.deb">Copiar</button></div>
-      <div class="cmd"><span data-cmd="rpm">sudo dnf install ./tein-1.7.0-1.x86_64.rpm</span><button type="button" data-cmd="rpm" data-copy="sudo dnf install ./tein-1.7.0-1.x86_64.rpm">Copiar</button></div>
+      <div class="cmd"><span data-cmd="arch">sudo pacman -U ./tein-1.8.0-1-x86_64.pkg.tar.zst</span><button type="button" data-cmd="arch" data-copy="sudo pacman -U ./tein-1.8.0-1-x86_64.pkg.tar.zst">Copiar</button></div>
+      <div class="cmd"><span data-cmd="deb">sudo apt install ./tein_1.8.0-1_amd64.deb</span><button type="button" data-cmd="deb" data-copy="sudo apt install ./tein_1.8.0-1_amd64.deb">Copiar</button></div>
+      <div class="cmd"><span data-cmd="rpm">sudo dnf install ./tein-1.8.0-1.x86_64.rpm</span><button type="button" data-cmd="rpm" data-copy="sudo dnf install ./tein-1.8.0-1.x86_64.rpm">Copiar</button></div>
       <p class="small" style="margin:12px 0 0">Desde la carpeta donde lo descargaste. Después aparece en el menú de aplicaciones o se abre con <code>tein</code>.</p>
     </div>
     <div class="ibox">
       <h3>Instalar en FreeBSD 14</h3>
       <div class="cmd"><span>pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender</span><button type="button" data-copy="pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender">Copiar</button></div>
-      <div class="cmd"><span data-cmd="bsd">tar -xf tein-1.7.0-freebsd-x86_64.tar.xz</span><button type="button" data-cmd="bsd" data-copy="tar -xf tein-1.7.0-freebsd-x86_64.tar.xz">Copiar</button></div>
-      <p class="small" style="margin:12px 0 0">Después abrí <code>./tein-1.7.0-freebsd-x86_64/tein</code>. Probado en máquina virtual; el sonido no se probó en hardware real.</p>
+      <div class="cmd"><span data-cmd="bsd">tar -xf tein-1.8.0-freebsd-x86_64.tar.xz</span><button type="button" data-cmd="bsd" data-copy="tar -xf tein-1.8.0-freebsd-x86_64.tar.xz">Copiar</button></div>
+      <p class="small" style="margin:12px 0 0">Después abrí <code>./tein-1.8.0-freebsd-x86_64/tein</code>. Probado en máquina virtual; el sonido no se probó en hardware real.</p>
     </div>
   </div>
 </section>
@@ -398,10 +396,12 @@ const themes = [
   ["64", "Reino Flotante", "Animación", "Tein Cartoon", "#143743", "#ffd160"],
   ["12", "Frutiger Aero", "Frutiger", "Nunito X", "#0f7fd6", "#7ddc3c"],
   ["68", "Gruta de Cristal", "Juegos", "Tein Pixel", "#121629", "#71eedf"],
+  ["69", "Art Déco", "Elegantes", "Tein Gala", "#0b0b0f", "#d4af37"],
   ["33", "Dark Fantasy", "Fantasía y terror", "Cinzel X", "#0d0b10", "#b08d3c"],
   ["06", "Winamp Clásico", "Winamp", "VT323", "#1c1c2a", "#e8b923"],
   ["30", "XP Luna", "Retro · claro", "Nunito X", "#ece9d8", "#245edc"],
   ["16", "Frutiger Metro", "Frutiger · claro", "Nunito X", "#e9eef3", "#0078d7"],
+  ["79", "Jardín Zen", "Elegantes · claro", "Tein Gala", "#f4efe4", "#c23b2b"],
   ["03", "Atardecer", "Esenciales", "Nunito X", "#14100c", "#f97316"],
   ["00", "Violeta", "Esenciales", "Nunito X", "#0f0f13", "#8b5cf6"]
 ];

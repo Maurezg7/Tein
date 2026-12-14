@@ -10,11 +10,11 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 <br>
 
 <a href="https://github.com/Maurezg7/Tein/releases/latest/download/Tein.apk"><img src="https://img.shields.io/badge/Android-APK-8b5cf6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar para Android" height="40"></a>
-<a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-ZIP-0078d7?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg3LjZ2Ny42SDB6bTguNCAwSDE2djcuNkg4LjR6TTAgOC40aDcuNlYxNkgwem04LjQgMEgxNlYxNkg4LjR6Ii8+PC9zdmc+" alt="Descargar para Windows" height="40"></a>
+<a href="https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/Tein-1.8.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-ZIP-0078d7?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg3LjZ2Ny42SDB6bTguNCAwSDE2djcuNkg4LjR6TTAgOC40aDcuNlYxNkgwem04LjQgMEgxNlYxNkg4LjR6Ii8+PC9zdmc+" alt="Descargar para Windows" height="40"></a>
 <a href="#instalación-en-pc"><img src="https://img.shields.io/badge/Linux-deb%20·%20rpm%20·%20Arch%20·%20Void-f9a825?style=for-the-badge&logo=linux&logoColor=white" alt="Descargar para Linux" height="40"></a>
-<a href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.7.0/tein-1.7.0-freebsd-x86_64.tar.xz"><img src="https://img.shields.io/badge/FreeBSD-tar.xz-ab2b28?style=for-the-badge&logo=freebsd&logoColor=white" alt="Descargar para FreeBSD" height="40"></a>
+<a href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.8.0/tein-1.8.0-freebsd-x86_64.tar.xz"><img src="https://img.shields.io/badge/FreeBSD-tar.xz-ab2b28?style=for-the-badge&logo=freebsd&logoColor=white" alt="Descargar para FreeBSD" height="40"></a>
 
-Versión 1.7.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · <a href="https://github.com/Maurezg7/Tein/releases">Releases</a> · <a href="https://maurezg7.github.io/Tein/site/#descargas">Sitio web</a>
+Versión 1.8.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · <a href="https://github.com/Maurezg7/Tein/releases">Releases</a> · <a href="https://maurezg7.github.io/Tein/site/#descargas">Sitio web</a>
 
 <br><br>
 
@@ -35,7 +35,7 @@ Versión 1.7.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · 
   <img src="site/img/temas/64.webp" width="19%" alt="Biblioteca con el tema Reino Flotante">
   <img src="site/img/temas/12.webp" width="19%" alt="Biblioteca con el tema Frutiger Aero">
   <img src="site/img/temas/68.webp" width="19%" alt="Biblioteca con el tema Gruta de Cristal">
-  <img src="site/img/temas/30.webp" width="19%" alt="Biblioteca con el tema XP Luna">
+  <img src="site/img/temas/69.webp" width="19%" alt="Biblioteca con el tema Art Déco">
   <br><sub>Cada tema cambia la app entera: su obra de arte de fondo, la tipografía de los títulos y los colores.</sub>
   <br><br>
   <img src="site/img/skins/base-2.91.webp" width="19%" alt="Skin base de Winamp 2.91">
@@ -48,8 +48,6 @@ Versión 1.7.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · 
   <img src="site/img/pc-synthwave.webp" width="49%" alt="Tein en la PC con el tema Retro Synthwave">
   <img src="site/img/pc-galeria.webp" width="49%" alt="Galería de temas en la PC">
   <br><sub>En PC y notebooks: barra lateral, barra de reproducción y panel de Reproduciendo, Letras y Cola.</sub>
-  <br><br>
-  <sub>Capturas del diseño nuevo, que está en <code>main</code> y llega en la próxima versión. La 1.7.0 ya trae los 69 diseños de color y la importación de <code>.wsz</code>.</sub>
 </div>
 
 ## Funciones
@@ -73,16 +71,18 @@ Versión 1.7.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · 
 - **Ecualizador** de 10 bandas + preamp con gráfico en vivo, 10 presets (incluyendo Winamp Full), velocidad de reproducción, balance L/R y crossfade
 - **Visualizador real** conectado al audio (espectro FFT con picos que caen y osciloscopio al tocarlo), display LCD con `kbps`/`kHz`, `STEREO/MONO`, marquesina, tiempo restante y modo compacto Windowshade
 - **Letras sincronizadas** (`.lrc` o embebidas), orden y vista por carpetas, importar/exportar listas `.m3u` y **widget en pantalla de inicio** (Android)
-- **69 temas, cada uno con una obra de arte**: una de las 48 escenas vectoriales de fondo, pintada con la paleta del tema, y la tipografía de sus títulos, aplicadas a toda la interfaz (paneles de vidrio sobre el arte, campos de texto claros u oscuros según el tema). Se eligen en la **galería Temas**, agrupada por familias como un explorador de skins, con vista previa en vivo de cada tema y el botón **Sorpréndeme**. En PC y notebooks la interfaz tiene barra lateral, barra inferior de reproducción y panel de Reproduciendo / Letras / Cola.
+- **88 temas, cada uno con una obra de arte**: una de las 54 escenas vectoriales de fondo, pintada con la paleta del tema, y la tipografía de sus títulos, aplicadas a toda la interfaz (paneles de vidrio sobre el arte, campos de texto claros u oscuros según el tema). Se eligen en la **galería Temas**, agrupada por familias como un explorador de skins, con vista previa en vivo de cada tema y el botón **Sorpréndeme**. En PC y notebooks la interfaz tiene barra lateral, barra inferior de reproducción y panel de Reproduciendo / Letras / Cola.
 - **Skins `.wsz` de Winamp de verdad**: Tein dibuja la ventana principal clásica con los bitmaps de la skin (botones, números del tiempo, marquesina con su propia fuente, `kbps`/`kHz`, mono/estéreo, posición, volumen, balance, aleatorio/repetir, EQ/PL y barra de título) y toma su paleta, LCD y colores del visualizador para el resto de la app. Se importan y eligen en **Temas → Mis skins**, con la miniatura de cada una.
-  - Esenciales: Violeta, Océano, Esmeralda, Atardecer, Rosa y Negro puro
+  - Esenciales: Violeta, Océano, Esmeralda, Atardecer, Rosa, Negro puro y Nube (clara)
   - Winamp: Winamp Clásico, Winamp Bento, Amp Matrix, Amp Neón, Amp Lava y Amp Hielo (bordes rectos y colores fosforescentes), y los inspirados en skins del [Winamp Skin Museum](https://skins.webamp.org/): Amp Circuito, Amp Búnker, Amp 8-bit, Amp Terminal, Amp Infierno, Amp Glow, Amp Denim, Amp Biomecánico, Amp Refresco, Amp Aventura y Amp Acero
   - Frutiger: Frutiger Aero, Frutiger Eco, Frutiger Aurora, Aero Oscuro y Frutiger Metro (degradados, botones con brillo de vidrio y un tema claro)
-  - Retro: Sega 16-bit, Windows XP, XP Luna, Retro 70s, Retro Synthwave y Vice Neón
-  - Fantasía y terror: Dark Fantasy, Light Fantasy, Xenomorfo, Nostromo, Terror, Terror Niebla, Binario, Horror Cósmico, Abismo Antiguo e Infierno Marciano
+  - Retro: Sega 16-bit, Windows XP, XP Luna, Retro 70s, Retro Synthwave, Vice Neón y Vaporwave
+  - Fantasía y terror: Dark Fantasy, Light Fantasy, Xenomorfo, Nostromo, Terror, Terror Niebla, Binario, Horror Cósmico, Abismo Antiguo, Infierno Marciano y Vampiro
   - Héroes: Héroe Arácnido, Caballero Nocturno, Hombre de Acero, Armadura de Hierro, Titán Esmeralda, Capitán Escudo, Velocista y Amazona
   - Juegos: Fontanero 8-bit, Laberinto Arcade, Robot Azul, Erizo Veloz, Anillo Espacial, Subsuelo Pixel, Consola Azul 2000, Consola Verde, Cartucho 64, Marsupial Tropical, Supervivencia Gótica, Mundo de Bloques (tierra y pasto, inspirado en Minecraft) y Gruta de Cristal (cavernas y gemas, inspirado en Terraria)
   - Animación: Familia Amarilla, Reino Flotante (islas de aventura), Casete del Parque y Barrio de Papel (collage)
+  - Elegantes, con títulos en una serif de alto contraste: Art Déco, Esmeralda Déco y Medianoche (abanico dorado), Mármol Carrara (claro) y Mármol Negro, Terciopelo (telón de teatro), Seda Perla (claro) y Oro Rosa, Champán y Rosé (copas con burbujas), Jardín Zen (claro) y Tinta China (cerezo y montañas de tinta)
+  - Estaciones: Primavera, Verano, Otoño e Invierno
   - Las obras son escenas originales: ningún tema usa personajes ni logos de las franquicias.
 
 </td>
@@ -125,7 +125,7 @@ Versión 1.7.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · 
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
-- Las 48 escenas de fondo se dibujan con vectores, sin imágenes. Las 8 tipografías incluidas (VT323 y 7 de títulos en versiones reducidas) suman 272 KB
+- Las 54 escenas de fondo se dibujan con vectores, sin imágenes. Las 9 tipografías incluidas (VT323 y 8 de títulos en versiones reducidas) suman 314 KB
 - **Peso de descarga:** el APK firmado de **1.7.0 pesa 22,33 MB** (22.328.913 bytes; 21,29 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
@@ -155,15 +155,15 @@ En Android 11 o superior, si Android impide editar o borrar un archivo de otra a
 
 ## Instalación en PC
 
-La [edición de escritorio 1.7.0](https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.7.0) es para **PC Intel/AMD de 64 bits**. Usá el paquete de tu sistema; no necesitás Rust.
+La [edición de escritorio 1.8.0](https://github.com/Maurezg7/Tein/releases/tag/desktop-v1.8.0) es para **PC Intel/AMD de 64 bits**. Usá el paquete de tu sistema; no necesitás Rust.
 
 | Sistema | Descarga | Desde la carpeta de descarga |
 |---|---|---|
-| Windows 10/11 x64 | [ZIP portátil](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/Tein-1.7.0-windows-x64.zip) | Extraé el ZIP y abrí **Tein.exe**. No requiere administrador; no tiene firma Authenticode. |
-| Debian 12 o posterior | [.deb](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein_1.7.0-1_amd64.deb) | `sudo apt install ./tein_1.7.0-1_amd64.deb` |
-| Fedora | [.rpm](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1.x86_64.rpm) | `sudo dnf install ./tein-1.7.0-1.x86_64.rpm` |
-| Arch Linux | [.pkg.tar.zst](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./tein-1.7.0-1-x86_64.pkg.tar.zst` |
-| Void Linux **glibc** | [.xbps](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.7.0/tein-1.7.0_1.x86_64.xbps) | `xbps-rindex -a ./tein-1.7.0_1.x86_64.xbps` y luego `sudo xbps-install --repository="$PWD" tein` |
+| Windows 10/11 x64 | [ZIP portátil](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/Tein-1.8.0-windows-x64.zip) | Extraé el ZIP y abrí **Tein.exe**. No requiere administrador; no tiene firma Authenticode. |
+| Debian 12 o posterior | [.deb](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein_1.8.0-1_amd64.deb) | `sudo apt install ./tein_1.8.0-1_amd64.deb` |
+| Fedora | [.rpm](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0-1.x86_64.rpm) | `sudo dnf install ./tein-1.8.0-1.x86_64.rpm` |
+| Arch Linux | [.pkg.tar.zst](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./tein-1.8.0-1-x86_64.pkg.tar.zst` |
+| Void Linux **glibc** | [.xbps](https://github.com/Maurezg7/Tein/releases/download/desktop-v1.8.0/tein-1.8.0_1.x86_64.xbps) | `xbps-rindex -a ./tein-1.8.0_1.x86_64.xbps` y luego `sudo xbps-install --repository="$PWD" tein` |
 
 **Primer uso:** Tein escanea la carpeta Música de tu cuenta (en Linux respeta `XDG_MUSIC_DIR`) y la carpeta elegida en **Ajustes → Cambiar carpeta**. Incluye el reproductor, las listas, el buscador, las descargas, el ecualizador y las skins de Android. En Linux aparece en el menú de aplicaciones y también se abre con `tein`. Los controles de notificación y de pantalla bloqueada de Android no se trasladan al escritorio.
 
@@ -171,12 +171,12 @@ Los paquetes de Linux necesitan una sesión gráfica y una salida de audio ALSA 
 
 ## Instalación en FreeBSD
 
-Hay un [binario para FreeBSD 14 x86-64](https://github.com/Maurezg7/Tein/releases/tag/bsd-v1.7.0). Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real.
+Hay un [binario para FreeBSD 14 x86-64](https://github.com/Maurezg7/Tein/releases/tag/bsd-v1.8.0). Se compila y se abre en una máquina virtual FreeBSD 14.3 con pantalla virtual; no se probó el sonido ni en hardware real.
 
 ```sh
 pkg install alsa-lib alsa-plugins fontconfig libxkbcommon mesa-libs libX11 libxcb libXcursor libXrandr libXi libXrender
-tar -xf tein-1.7.0-freebsd-x86_64.tar.xz
-./tein-1.7.0-freebsd-x86_64/tein
+tar -xf tein-1.8.0-freebsd-x86_64.tar.xz
+./tein-1.8.0-freebsd-x86_64/tein
 ```
 
 OpenBSD y NetBSD no tienen binario; hay que compilar desde el código con `cargo build --release --bin tein-desktop` y no están probados.
@@ -230,7 +230,7 @@ También se puede compilar con Gradle: `cd android && ./gradlew assembleRelease`
 
 - Con NDK anteriores a r30 la app compila pero se cierra al abrir (`cannot locate symbol __hash_memory`).
 - Slint usa Skia en Android y no hay binarios precompilados de Skia para `armeabi-v7a`. El script compila Skia desde el código para esa arquitectura (tarda unos minutos la primera vez y necesita `ninja` y `python3`) y usa el `libclang` del NDK para generar los bindings.
-- Sin un almacén de release se usa una firma de desarrollo, que no permite actualizar la app oficial. Para publicar, usá el almacén existente con `TEIN_KEYSTORE`, `TEIN_KEYSTORE_PASSWORD` y, si corresponde, `TEIN_KEY_ALIAS` y `TEIN_KEY_PASSWORD`. No guardes la clave ni sus contraseñas en git.
+- Sin un almacén de release se usa una firma de desarrollo, que no permite actualizar la app oficial. Para publicar, usá el almacén existente con `TEIN_KEYSTORE`, `TEIN_KEYSTORE_PASSWORD` y, si corresponde, `TEIN_KEY_ALIAS` y `TEIN_KEY_PASSWORD`. No guardes la clave ni sus contraseñas en git. Para publicar todas las descargas juntas, mirá [Publicar una versión](#publicar-una-versión).
 
 </details>
 
@@ -245,6 +245,23 @@ TEIN_TEST_AUDIO=/ruta/a/ejemplo.m4a cargo test --lib -- --include-ignored --test
 ```
 
 Para generar paquetes y probar una instalación aislada, consultá la [guía de empaquetado](packaging/desktop/README.md).
+
+## Publicar una versión
+
+1. Subí `version` y `version_code` en `Cargo.toml` y agregá la sección `## <versión>` a [NOVEDADES.md](NOVEDADES.md).
+2. Hacé push a `main` y ejecutá **Actions → Publicar versión → Run workflow**, o hacé push de la etiqueta `v<versión>`.
+
+El workflow compila el APK firmado (ARM de 32 y 64 bits), el ZIP de Windows, los paquetes `.deb`, `.rpm`, Arch y Void, y el binario de FreeBSD. Comprueba que Tein abra y encuentre música en Linux y en FreeBSD, y solo si todo pasa publica las releases `v<versión>` (la última, con el APK), `desktop-v<versión>` y `bsd-v<versión>`, con sus SHA-256 y las novedades. Necesita estos secretos en **Settings → Secrets and variables → Actions**:
+
+| Secreto | Qué contiene |
+|---|---|
+| `TEIN_KEYSTORE_BASE64` | El almacén de firma de las versiones publicadas, en base64: `base64 -w0 tein-release.jks` |
+| `TEIN_KEYSTORE_PASSWORD` | La contraseña del almacén |
+| `TEIN_KEY_ALIAS` | Opcional: el alias de la clave, si no es `tein` |
+| `TEIN_KEY_PASSWORD` | Opcional: la contraseña de la clave, si no es la del almacén |
+| `ACOUSTID_KEY` | Opcional: activa el reconocimiento por sonido |
+
+Si el APK nuevo no tiene la firma del publicado, el workflow se detiene sin publicar nada, porque Android no lo instalaría encima de la versión anterior. Si la clave se perdió, ejecutalo marcando la opción de publicar con otra firma: quien tenga la app instalada va a tener que desinstalarla antes, y pierde las listas y los ajustes guardados en ella.
 
 ## Hecho con
 
@@ -261,7 +278,7 @@ Para generar paquetes y probar una instalación aislada, consultá la [guía de 
 
 [MIT](LICENSE)
 
-Las fuentes tienen licencia SIL Open Font License: [VT323](ui/fonts/VT323-OFL.txt) (displays LCD), y para los títulos de los temas [Bangers](ui/fonts/Bangers-OFL.txt), [Cinzel](ui/fonts/Cinzel-OFL.txt), [Nunito](ui/fonts/Nunito-OFL.txt) y versiones reducidas de Orbitron ([Tein Orbit](ui/fonts/TeinOrbit-OFL.txt)), Press Start 2P ([Tein Pixel](ui/fonts/TeinPixel-OFL.txt)), Lilita One ([Tein Cartoon](ui/fonts/TeinCartoon-OFL.txt)) y Righteous ([Tein Groove](ui/fonts/TeinGroove-OFL.txt)), que llevan otro nombre porque la licencia reserva el original.
+Las fuentes tienen licencia SIL Open Font License: [VT323](ui/fonts/VT323-OFL.txt) (displays LCD), y para los títulos de los temas [Bangers](ui/fonts/Bangers-OFL.txt), [Cinzel](ui/fonts/Cinzel-OFL.txt), [Nunito](ui/fonts/Nunito-OFL.txt) y versiones reducidas de Orbitron ([Tein Orbit](ui/fonts/TeinOrbit-OFL.txt)), Press Start 2P ([Tein Pixel](ui/fonts/TeinPixel-OFL.txt)), Lilita One ([Tein Cartoon](ui/fonts/TeinCartoon-OFL.txt)), Righteous ([Tein Groove](ui/fonts/TeinGroove-OFL.txt)) y Playfair Display ([Tein Gala](ui/fonts/TeinGala-OFL.txt)), que llevan otro nombre porque la licencia reserva el original.
 
 <div align="center">
 <br>

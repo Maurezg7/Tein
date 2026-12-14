@@ -17,7 +17,7 @@
   <rect width="1280" height="400" rx="32" fill="url(#glow)"/>
   <g transform="translate(150,80) scale(2.2222)">
   <rect width="108" height="108" rx="26" fill="#7c3aed"/>
-  <path d="M61.5,15L41.5,63L53.5,63L48.5,86L58.5,86L73.5,53L61.5,53L71.5,15zM34.5,83a12,10.5 0 1 0 24,0a12,10.5 0 1 0 -24,0z" fill="#ffffff"/>
+  <path d="M36.37,42.69A8.17,8.17 0 1 1 38.09,26.53A12.9,12.9 0 0 1 63.6,23.61A10.32,10.32 0 1 1 69.05,42.69ZM54.61,46.19L44.75,69.86L53.63,69.86L49.93,86.88L56.22,86.88L68.43,62.46L59.55,62.46L63.83,46.19ZM39.57,84.66a8.88,7.77 0 1 0 17.76,0a8.88,7.77 0 1 0 -17.76,0Z" fill="#ffffff"/>
   </g>
   <text x="460" y="225" font-family="Roboto, 'DejaVu Sans', Arial, sans-serif" font-weight="700" font-size="150" fill="url(#t)" letter-spacing="-3">Tein</text>
   <text x="466" y="290" font-family="Roboto, 'DejaVu Sans', Arial, sans-serif" font-size="34" fill="#a1a1aa">Tu música, liviana y sin vueltas</text>

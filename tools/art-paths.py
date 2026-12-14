@@ -1081,6 +1081,253 @@ def rain_columns(count=22):
     return cols
 
 
+# --- Elegant scenes (Elegantes family) -------------------------------------------------------
+def curve(points):
+    """Catmull-Rom segments through points, continuing a path that already stands on points[0]."""
+    d = ""
+    for i in range(len(points) - 1):
+        p0 = points[max(i - 1, 0)]
+        p1, p2 = points[i], points[i + 1]
+        p3 = points[min(i + 2, len(points) - 1)]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        d += "C" + pt(*c1) + " " + pt(*c2) + " " + pt(*p2)
+    return d
+
+
+def coarse(d):
+    """Rounds every number to a whole unit: plenty for organic shapes, and much less data."""
+    return re.sub(r"-?[0-9]+\.[0-9]+", lambda m: n(round(float(m.group()))), d)
+
+
+def ribbon(centre, widths):
+    """Closed band of half-width widths[i] around a centre line: veins, branches, silk."""
+    left, right = [], []
+    for i, (x, y) in enumerate(centre):
+        ax, ay = centre[max(i - 1, 0)]
+        bx, by = centre[min(i + 1, len(centre) - 1)]
+        tx, ty = bx - ax, by - ay
+        ln = math.hypot(tx, ty) or 1
+        nx, ny = -ty / ln, tx / ln
+        left.append((x + nx * widths[i], y + ny * widths[i]))
+        right.append((x - nx * widths[i], y - ny * widths[i]))
+    right.reverse()
+    return "M" + pt(*left[0]) + curve(left) + "L" + pt(*right[0]) + curve(right) + "Z"
+
+
+# Art deco sunburst, viewbox 1000x500 with the centre at the middle of the bottom edge.
+def deco_rays(count=30):
+    d = []
+    for k in range(count):
+        a = math.pi + (k + 0.5) * math.pi / count
+        w = math.pi / count * 0.34
+        r = 500 if k % 2 == 0 else 420
+        d.append(poly([(500, 500), (500 + r * math.cos(a - w), 500 + r * math.sin(a - w)),
+                       (500 + r * math.cos(a + w), 500 + r * math.sin(a + w))]))
+    return "".join(d)
+
+
+def deco_arcs():
+    d = [f"M{pt(500 - r, 500)}A{n(r)} {n(r)} 0 0 1 {pt(500 + r, 500)}" for r in (150, 182, 214, 466, 488)]
+    # Short steps at the foot of the outer arches, as on a deco doorway.
+    for s in (-1, 1):
+        x = 500 + s * 488
+        d.append(f"M{pt(x, 500)}V{n(470)}H{n(x - s * 22)}V{n(440)}")
+    return "".join(d)
+
+
+shape("deco-rays", "1000x500", deco_rays(), "sunburst, centre at the bottom middle")
+shape("deco-arcs", "1000x500", deco_arcs(), "stroke")
+shape("deco-core", "1000x500", "M380 500A120 120 0 0 1 620 500Z", "half sun")
+shape("deco-lines", "1000x200", "".join(f"M{n(x)} 0V200" for x in range(12, 1000, 24)), "stroke")
+
+
+# Marble: tapered veins that wander along a main direction, viewbox 1000x1000.
+def veins(seed, count, wmin, wmax, length, spread=0.35, branches=0):
+    rnd = random.Random(seed)
+    d = []
+
+    def vein(x, y, ang, ln, w):
+        pts, a = [(x, y)], ang
+        for _ in range(max(int(ln / 64), 3)):
+            a += rnd.uniform(-spread, spread) + (ang - a) * 0.25
+            x, y = x + 64 * math.cos(a), y + 64 * math.sin(a)
+            pts.append((x, y))
+        k, ph = rnd.uniform(4, 9), rnd.uniform(0, 6)
+        last = len(pts) - 1
+        widths = [w * max(math.sin(math.pi * i / last), 0) ** 0.5 * (0.7 + 0.3 * math.sin(i / last * k + ph)) + 0.4
+                  for i in range(len(pts))]
+        d.append(ribbon(pts, widths))
+        return pts
+
+    for _ in range(count):
+        if rnd.random() < 0.5:
+            x, y = rnd.uniform(-150, 600), -60
+        else:
+            x, y = -60, rnd.uniform(-150, 700)
+        ang = math.radians(rnd.uniform(28, 62))
+        pts = vein(x, y, ang, rnd.uniform(*length), rnd.uniform(wmin, wmax))
+        for _ in range(branches):
+            bx, by = pts[rnd.randrange(2, len(pts) - 2)]
+            vein(bx, by, ang + rnd.choice((-1, 1)) * rnd.uniform(0.5, 0.9), rnd.uniform(150, 380), wmin * 0.7)
+    return coarse("".join(d))
+
+
+shape("marble-veins", "1000x1000", veins(5, 3, 3, 5.5, (1300, 1700), branches=2))
+shape("marble-fine", "1000x1000", veins(17, 5, 0.9, 1.6, (500, 1000), spread=0.5))
+shape("marble-gold", "1000x1000", veins(29, 2, 2, 3.2, (1100, 1500), spread=0.3, branches=1))
+
+
+# Theatre: a velvet curtain drawn back by a tie at y 640, viewbox 300x1000 (left side).
+DRAPE = "M0 0L300 0C300 280 168 520 112 640C152 760 230 900 264 1000L0 1000Z"
+
+
+def drape_folds():
+    d = []
+    for x0 in (26, 70, 114, 158, 202, 246, 286):
+        t = x0 / 300
+        xt, xb = 14 + t * 90, 8 + t * 246
+        d.append(f"M{pt(x0, 0)}C{pt(x0, 250)} {pt(xt + 24, 470)} {pt(xt, 640)}"
+                 f"C{pt(xt + 8, 790)} {pt(xb, 900)} {pt(xb, 1000)}")
+    return "".join(d)
+
+
+def valance(count=5, trim=False):
+    w = 1000 / count
+    d = "M1000 40" if trim else "M0 0L1000 0L1000 40"
+    for i in range(count, 0, -1):
+        d += f"Q{pt((i - 0.5) * w, 150)} {pt((i - 1) * w, 40)}"
+    return d if trim else d + "Z"
+
+
+def tassels(count=5):
+    w = 1000 / count
+    return "".join(f"M{pt(i * w - 5, 40)}L{pt(i * w + 5, 40)}L{pt(i * w + 9, 96)}Q{pt(i * w, 112)} {pt(i * w - 9, 96)}Z"
+                   for i in range(1, count))
+
+
+shape("drape-left", "300x1000", DRAPE)
+shape("drape-right", "300x1000", mirror_x(DRAPE, 300))
+shape("drape-folds-left", "300x1000", drape_folds(), "stroke")
+shape("drape-folds-right", "300x1000", mirror_x(drape_folds(), 300), "stroke")
+shape("valance", "1000x150", valance())
+shape("valance-trim", "1000x150", valance(trim=True), "stroke")
+shape("tassels", "1000x150", tassels())
+shape("spot-cone", "100x100", "M43 0L57 0L100 100L0 100Z")
+
+
+# Silk: twisting satin bands across the stage, viewbox 1000x1000.
+def silk(seed, y0, drift, amp, thick, turns=1.3):
+    pts, ws = [], []
+    for i in range(19):
+        t = i / 18
+        pts.append((-120 + 1240 * t, y0 + drift * t + amp * math.sin(t * math.pi * 1.7 + seed)))
+        ws.append(thick * (0.18 + 0.82 * abs(math.sin(t * math.pi * turns + seed * 0.9))) + 2)
+    return ribbon(pts, ws)
+
+
+shape("silk-1", "1000x1000", coarse(silk(1, 80, 520, 110, 120)))
+shape("silk-2", "1000x1000", coarse(silk(4, 260, 430, 90, 70, 1.6)))
+shape("silk-3", "1000x1000", coarse(silk(7, -20, 700, 140, 38, 2.1)))
+
+
+# Zen garden: ink mountains, a blossoming branch and falling petals.
+def ink_ridge(seed, base, peaks, step=46):
+    rnd = random.Random(seed)
+    pts, x = [], -30.0
+    while x <= 1030:
+        y = base + rnd.uniform(-7, 7)
+        for px, py, w in peaks:
+            if abs(x - px) < w:
+                y = min(y, base - (base - py) * (1 - abs(x - px) / w) ** 1.7)
+        pts.append((x, y))
+        x += step * rnd.uniform(0.7, 1.3)
+    return smooth(pts, close_bottom=300)
+
+
+def petal(cx, cy, s, deg):
+    tip_a, tip_b, top, bot = rot([(cx - s, cy), (cx + s, cy), (cx, cy - s * 0.9), (cx, cy + s * 0.9)], cx, cy, deg)
+    return f"M{pt(*tip_a)}Q{pt(*top)} {pt(*tip_b)}Q{pt(*bot)} {pt(*tip_a)}Z"
+
+
+def blossom_branch():
+    rnd = random.Random(41)
+    wood, flowers, hearts = [], [], []
+    limbs = [
+        ([(-20, 40), (90, 70), (210, 92), (330, 128), (450, 150), (560, 190)], 14),
+        ([(210, 92), (260, 40), (300, 12)], 6),
+        ([(330, 128), (380, 200), (420, 250)], 6),
+        ([(450, 150), (510, 120), (560, 112)], 5),
+        ([(90, 70), (120, 140), (150, 180)], 5),
+    ]
+    for line, w in limbs:
+        last = len(line) - 1
+        wood.append(ribbon(line, [w * (1 - 0.75 * i / last) + 1 for i in range(len(line))]))
+    for cx, cy, r in [(300, 12, 15), (420, 250, 16), (560, 112, 14), (560, 190, 15), (150, 180, 13),
+                      (250, 60, 11), (385, 190, 12), (505, 140, 12), (470, 175, 10), (180, 104, 10),
+                      (345, 150, 9), (125, 52, 9)]:
+        a0 = rnd.uniform(0, 72)
+        for k in range(5):
+            a = math.radians(a0 + k * 72)
+            flowers.append(circle(cx + r * 0.62 * math.cos(a), cy + r * 0.62 * math.sin(a), r * 0.58))
+        hearts.append(circle(cx, cy, r * 0.28))
+    return "".join(wood), "".join(flowers), "".join(hearts)
+
+
+_wood, _flowers, _hearts = blossom_branch()
+shape("ink-far", "1000x300", ink_ridge(5, 250, [(250, 60, 260), (640, 110, 220), (900, 90, 200)]))
+shape("ink-mid", "1000x300", ink_ridge(9, 262, [(120, 120, 200), (470, 70, 240), (820, 150, 180)]))
+shape("ink-near", "1000x300", ink_ridge(13, 270, [(360, 170, 260), (980, 150, 220)]))
+shape("branch", "600x300", _wood, "blossom branch from the top-left corner")
+shape("blossoms", "600x300", coarse(_flowers))
+shape("blossom-hearts", "600x300", coarse(_hearts))
+shape("falling-petals", "1000x1000", coarse("".join(
+    petal(random.Random(i).uniform(0, 1000), random.Random(i + 99).uniform(0, 1000),
+          random.Random(i + 7).uniform(5, 10), random.Random(i + 3).uniform(0, 180)) for i in range(22))))
+
+
+# Gala: two champagne flutes touching, viewbox 600x600, with bubbles rising in the glasses.
+def flute(foot_x, deg):
+    def tf(pts):
+        return rot([(foot_x + x, 560 + y - 452) for x, y in pts], foot_x, 560, deg)
+
+    glass = tf([(-33, 0), (-36, 90), (-22, 200), (-8, 250), (-4, 262), (-4, 428), (-30, 430), (-56, 436),
+                (-56, 444), (-56, 452), (56, 452), (56, 444), (56, 436), (30, 430), (4, 428), (4, 262),
+                (8, 250), (22, 200), (36, 90), (33, 0)])
+    g = glass
+    outline = (f"M{pt(*g[0])}C{pt(*g[1])} {pt(*g[2])} {pt(*g[3])}L{pt(*g[4])}L{pt(*g[5])}"
+               f"C{pt(*g[6])} {pt(*g[7])} {pt(*g[8])}C{pt(*g[9])} {pt(*g[10])} {pt(*g[11])}"
+               f"C{pt(*g[12])} {pt(*g[13])} {pt(*g[14])}L{pt(*g[15])}L{pt(*g[16])}"
+               f"C{pt(*g[17])} {pt(*g[18])} {pt(*g[19])}Z")
+    w = tf([(-32, 62), (-33, 120), (-20, 205), (-8, 248), (8, 248), (20, 205), (33, 120), (32, 62)])
+    wine = (f"M{pt(*w[0])}C{pt(*w[1])} {pt(*w[2])} {pt(*w[3])}L{pt(*w[4])}"
+            f"C{pt(*w[5])} {pt(*w[6])} {pt(*w[7])}Z")
+    rnd = random.Random(int(foot_x))
+    fizz = "".join(circle(*tf([(rnd.uniform(-14, 14) * (1 - y / 300), y)])[0], rnd.uniform(1.4, 3))
+                   for y in (rnd.uniform(80, 240) for _ in range(16)))
+    return outline, wine, fizz
+
+
+def rising(seed, columns):
+    rnd = random.Random(seed)
+    d = []
+    for _ in range(columns):
+        x, y, r = rnd.uniform(0, 1000), rnd.uniform(650, 1000), rnd.uniform(1.5, 2.5)
+        top = rnd.uniform(150, 450)
+        while y > top:
+            d.append(circle(round(x + rnd.uniform(-3, 3)), round(y), round(r * 2) / 2))
+            y -= 26 + r * 12
+            r = min(r * 1.1, 7)
+    return "".join(d)
+
+
+_left, _right = flute(158, 14), flute(442, -14)
+shape("flutes", "600x600", _left[0] + _right[0])
+shape("flutes-wine", "600x600", _left[1] + _right[1])
+shape("flutes-fizz", "600x600", _left[2] + _right[2])
+shape("rising-bubbles", "1000x1000", rising(8, 9))
+
+
 def render():
     lines = [
         "// Generated by tools/art-paths.py: edit the script and run it again, not this file.",

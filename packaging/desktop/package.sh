@@ -15,9 +15,12 @@ cd "$work"
 if [[ $format == windows ]]; then
     file "$bin" | grep -q 'PE32+ executable.*x86-64'
     install -m 755 "$bin" Tein.exe
-    cp "$root/LICENSE" "$root/ui/fonts/VT323-OFL.txt" .
+    cp "$root/LICENSE" .
+    # The fonts are built into the executable; their licenses travel with it.
+    mkdir licencias
+    cp "$root"/ui/fonts/*-OFL.txt licencias/
     sed "s/@VERSION@/$version/" "$here/LEEME.txt" > LEEME.txt
-    zip -q -9 "$work/Tein-$version-windows-x64.zip" Tein.exe LICENSE VT323-OFL.txt LEEME.txt
+    zip -q -9 "$work/Tein-$version-windows-x64.zip" Tein.exe LICENSE LEEME.txt licencias/*
     mv "$work/Tein-$version-windows-x64.zip" "$out/"
     exit
 fi
@@ -27,7 +30,9 @@ install -Dm755 "$bin" stage/usr/bin/tein
 install -Dm644 "$here/tein.desktop" stage/usr/share/applications/tein.desktop
 install -Dm644 "$root/docs/logo.png" stage/usr/share/icons/hicolor/512x512/apps/tein.png
 install -Dm644 "$root/LICENSE" stage/usr/share/licenses/tein/LICENSE
-install -Dm644 "$root/ui/fonts/VT323-OFL.txt" stage/usr/share/licenses/tein/VT323-OFL.txt
+for ofl in "$root"/ui/fonts/*-OFL.txt; do
+    install -Dm644 "$ofl" "stage/usr/share/licenses/tein/$(basename "$ofl")"
+done
 
 case "$format" in
 deb)
@@ -48,7 +53,8 @@ EOF
 rpm)
     mkdir -p SOURCES
     tar czf SOURCES/payload.tar.gz -C stage usr
-    rpmbuild -bb --define "tein_version $version" --define "_topdir $work" --define '_build_id_links none' "$here/tein.spec"
+    rpmbuild -bb --define "tein_version $version" --define "_topdir $work" --define '_build_id_links none' \
+        --define 'debug_package %{nil}' "$here/tein.spec"
     cp RPMS/x86_64/*.rpm "$out/"
     ;;
 arch)
