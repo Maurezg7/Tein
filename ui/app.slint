@@ -1,11 +1,15 @@
-import { ListView, Spinner } from "std-widgets.slint";
+import { ListView, Spinner, Palette as StdPalette } from "std-widgets.slint";
 import { Palette, Icons, Theme } from "theme.slint";
+import { Scene } from "art.slint";
 import { Bevel, Spectrum, TitleStrip, Icon, IconButton, Chip, PillButton, Cover, Bar, ListRow, Card, InputField, SearchField, EqBars } from "widgets.slint";
 
 export struct TrackItem { title: string, subtitle: string, trailing: string, playing: bool, art: image, has-art: bool, selected: bool }
 export struct GroupItem { name: string, info: string, art: image, has-art: bool }
 export struct OnlineItem { title: string, subtitle: string, state: int, art: image, has-art: bool, soundcloud: bool }
 export struct DownloadItem { title: string, status: string, progress: float, state: int }
+// One row of the theme gallery. kind: 0 = family header, 1 = theme cards (items index
+// Palette.themes), 2 = .wsz skin cards (items index State.wsz-skins, -1 = import tile), 3 = hero.
+export struct GalleryRow { kind: int, title: string, count: int, items: [int] }
 
 export global State {
     in property <bool> desktop;
@@ -129,6 +133,34 @@ export global State {
     callback import-wsz();
     callback select-wsz(string);
     callback delete-wsz(string);
+    // Thumbnail of each skin (its main.bmp), parallel to wsz-skins.
+    in property <[image]> wsz-previews;
+    // Bitmaps of the active .wsz skin; wa-ready when they can draw its main window.
+    in property <bool> wa-ready;
+    in property <image> wa-main;
+    in property <image> wa-cbuttons;
+    in property <image> wa-numbers;
+    in property <bool> wa-nums-ex;
+    in property <image> wa-posbar;
+    in property <image> wa-volume;
+    in property <image> wa-balance;
+    in property <image> wa-shufrep;
+    in property <image> wa-monoster;
+    in property <image> wa-playpaus;
+    in property <image> wa-titlebar;
+    // Song title, bitrate and sample rate drawn with the skin's text.bmp.
+    in property <image> wa-marquee;
+    in property <image> wa-kbps;
+    in property <image> wa-khz;
+    // Theme gallery. gallery-family: -1 = every family, else an index in Palette.families.
+    // Rust lays the rows out for gallery-cols columns.
+    in-out property <int> gallery-family: -1;
+    in property <[GalleryRow]> gallery-rows;
+    // Themes per family, plus the total at the end.
+    in property <[int]> family-counts;
+    callback gallery-filter(int);
+    callback gallery-layout(int);
+    callback surprise-theme();
     in property <[float]> eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     in property <float> preamp: 0;
     in property <[string]> eq-presets;
@@ -157,22 +189,25 @@ component PageTitle inherits HorizontalLayout {
     in property <string> title;
     in property <bool> logo;
     in property <length> pad: 16px;
+    // Phones keep the room for the title and its buttons.
+    property <bool> narrow: self.width < 440px;
     padding-left: pad;
     padding-right: pad - 8px;
     height: 64px;
-    spacing: 10px;
-    if root.logo: Image {
+    spacing: root.narrow ? 4px : 10px;
+    if root.logo && !root.narrow: Image {
         source: @image-url("../docs/logo.png");
         width: 32px;
         height: 32px;
         y: (parent.height - self.height) / 2;
     }
+    // Every theme titles its pages with its own typeface.
     Text {
         text: root.title;
         color: Palette.text;
-        font-family: Palette.skin ? Palette.lcd-font : "";
-        font-size: Palette.skin ? 38px : 28px;
-        font-weight: 800;
+        font-family: Palette.display-font;
+        font-size: (root.narrow ? 25px : 28px) * Palette.display-scale;
+        font-weight: Palette.display-weight;
         vertical-alignment: center;
         overflow: elide;
     }
@@ -744,7 +779,7 @@ component DownloadsPage inherits VerticalLayout {
                 width: parent.width - 2 * root.pad;
                 height: parent.height - 8px;
                 border-radius: 12px * Palette.round;
-                background: Palette.surface;
+                background: Palette.glass;
                 HorizontalLayout {
                     padding-left: 12px;
                     padding-right: 14px;
@@ -798,6 +833,7 @@ component DownloadsPage inherits VerticalLayout {
 
 component SettingsPage inherits VerticalLayout {
     in property <bool> wide;
+    callback open-themes();
     property <length> pad: wide ? 24px : 16px;
     PageTitle {
         title: "Ajustes";
@@ -815,6 +851,70 @@ component SettingsPage inherits VerticalLayout {
             spacing: 10px;
             alignment: start;
             Text {
+                text: "Apariencia";
+                color: Palette.text;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            // The theme in use, with its artwork; the gallery holds every theme and skin.
+            Rectangle {
+                height: 148px;
+                border-radius: 16px * Palette.round;
+                clip: true;
+                background: Palette.bg;
+                Scene {
+                    width: parent.width;
+                    height: parent.height;
+                    t: Palette.current;
+                    cache-rendering-hint: true;
+                }
+                Rectangle {
+                    background: @linear-gradient(90deg, Palette.bg.with-alpha(0.88) 0%, Palette.bg.with-alpha(0.6) 50%, Palette.bg.with-alpha(0.05) 100%);
+                }
+                Rectangle {
+                    border-radius: parent.border-radius;
+                    border-width: 1px;
+                    border-color: Palette.glass-edge;
+                }
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 2px;
+                    alignment: center;
+                    Text {
+                        text: Palette.name;
+                        color: Palette.text;
+                        font-family: Palette.display-font;
+                        font-size: 26px * Palette.display-scale;
+                        font-weight: Palette.display-weight;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: Palette.families[Palette.family] + " · " + (Palette.themes.length + State.wsz-skins.length) + " temas y skins";
+                        color: Palette.muted;
+                        font-size: 12.5px;
+                        overflow: elide;
+                    }
+                    HorizontalLayout {
+                        padding-top: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        PillButton {
+                            text: "Explorar temas";
+                            icon: Icons.palette;
+                            clicked => { root.open-themes(); }
+                        }
+                        // Very narrow phones import from the gallery instead.
+                        if root.width >= 360px: PillButton {
+                            text: "Skin .wsz";
+                            icon: Icons.import-file;
+                            primary: false;
+                            clicked => { State.import-wsz(); }
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 8px; }
+            Text {
                 text: "Carpeta de descargas";
                 color: Palette.text;
                 font-size: 16px;
@@ -822,7 +922,7 @@ component SettingsPage inherits VerticalLayout {
             }
             Rectangle {
                 border-radius: 12px * Palette.round;
-                background: Palette.surface;
+                background: Palette.glass;
                 VerticalLayout {
                     padding: 14px;
                     spacing: 12px;
@@ -870,7 +970,7 @@ component SettingsPage inherits VerticalLayout {
             }
             Rectangle {
                 border-radius: 12px * Palette.round;
-                background: Palette.surface;
+                background: Palette.glass;
                 VerticalLayout {
                     padding: 14px;
                     spacing: 10px;
@@ -926,7 +1026,7 @@ component SettingsPage inherits VerticalLayout {
             }
             Rectangle {
                 border-radius: 12px * Palette.round;
-                background: Palette.surface;
+                background: Palette.glass;
                 VerticalLayout {
                     padding: 14px;
                     spacing: 8px;
@@ -936,7 +1036,7 @@ component SettingsPage inherits VerticalLayout {
                         background: Palette.lcd;
                         border-radius: 6px * Palette.round;
                         clip: true;
-                        if Palette.skin: Bevel { sunken: true; depth: 1px; }
+                        Bevel { visible: Palette.skin; sunken: true; depth: 1px; }
                         Rectangle {
                             x: 0;
                             y: parent.height / 2;
@@ -1023,129 +1123,362 @@ component SettingsPage inherits VerticalLayout {
                     }
                 }
             }
-            Rectangle { height: 8px; }
-            Text {
-                text: "Skins de Winamp (.wsz)";
-                color: Palette.text;
-                font-size: 16px;
-                font-weight: 700;
+        }
+    }
+}
+
+// A theme of the gallery: its artwork, name in its own typeface and its colours.
+component ThemeCard inherits Rectangle {
+    in property <int> index;
+    property <Theme> t: Palette.themes[root.index];
+    property <bool> current: !Palette.custom-skin && Palette.theme == root.index;
+    border-radius: 16px * Palette.round;
+    clip: true;
+    background: root.t.bg;
+    accessible-role: button;
+    accessible-label: "Tema " + root.t.name;
+    accessible-action-default => { State.set-theme(root.index); }
+    Scene {
+        width: root.width;
+        height: root.height;
+        t: root.t;
+        cache-rendering-hint: true;
+    }
+    Rectangle {
+        y: root.height - self.height;
+        height: 56px;
+        background: @linear-gradient(180deg, root.t.bg.with-alpha(0) 0%, root.t.bg.with-alpha(0.78) 55%, root.t.bg.with-alpha(0.92) 100%);
+    }
+    HorizontalLayout {
+        y: root.height - self.height;
+        height: 36px;
+        padding-left: 11px;
+        padding-right: 9px;
+        spacing: 6px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.t.name;
+            color: root.t.text;
+            font-family: Palette.font-family(root.t.font);
+            font-size: 14.5px * Palette.font-scale(root.t.font);
+            font-weight: Palette.font-weight(root.t.font);
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        // The palette as three overlapping dots.
+        Rectangle {
+            width: 34px;
+            for c[i] in [root.t.surface-3, root.t.glow, root.t.accent]: Rectangle {
+                x: i * 10px;
+                y: (parent.height - self.height) / 2;
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                border-width: 1.5px;
+                border-color: root.t.bg;
+                background: c;
             }
+        }
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: root.current ? 2.5px : 1px;
+        border-color: root.current ? Palette.accent : ta.has-hover ? Palette.accent.with-alpha(0.7) : root.t.text.with-alpha(0.14);
+        background: ta.pressed ? #00000030 : transparent;
+    }
+    Rectangle {
+        visible: root.current;
+        x: parent.width - self.width - 9px;
+        y: 9px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: Palette.accent;
+        drop-shadow-blur: 6px;
+        drop-shadow-color: #00000060;
+        Icon {
+            commands: Icons.check;
+            size: 17px;
+            tint: Palette.on-accent;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { State.set-theme(root.index); }
+    }
+}
+
+// An imported Winamp skin, shown with its own main window. index -1 is the import tile.
+component SkinCard inherits Rectangle {
+    in property <int> index;
+    property <string> name: root.index >= 0 ? State.wsz-skins[root.index] : "";
+    property <bool> current: root.index >= 0 && Palette.custom-skin && State.active-wsz == root.name;
+    border-radius: 16px * Palette.round;
+    clip: true;
+    background: root.index >= 0 ? #0b0b10 : Palette.glass;
+    accessible-role: button;
+    accessible-label: root.index >= 0 ? "Skin " + root.name : "Importar skin .wsz";
+    accessible-action-default => {
+        if root.index >= 0 { State.select-wsz(root.name); } else { State.import-wsz(); }
+    }
+    Image {
+        visible: root.index >= 0;
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 52px;
+        source: State.wsz-previews[root.index];
+        image-fit: contain;
+        image-rendering: pixelated;
+    }
+    HorizontalLayout {
+        visible: root.index >= 0;
+        y: parent.height - self.height;
+        height: 40px;
+        padding-left: 11px;
+        spacing: 2px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.name;
+            color: #f2f2f2;
+            font-family: "VT323";
+            font-size: 19px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        IconButton {
+            width: 36px;
+            height: 36px;
+            y: 2px;
+            icon: Icons.delete;
+            icon-size: 18px;
+            tint: #c8c8c8;
+            accessible-role: button;
+            accessible-label: "Borrar skin " + root.name;
+            clicked => { State.delete-wsz(root.name); }
+        }
+    }
+    VerticalLayout {
+        visible: root.index < 0;
+        alignment: center;
+        spacing: 6px;
+        padding: 10px;
+        Rectangle {
+            height: 44px;
             Rectangle {
-                border-radius: 12px * Palette.round;
-                background: Palette.surface;
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 10px;
-                    HorizontalLayout {
-                        spacing: 8px;
-                        alignment: start;
-                        PillButton {
-                            text: "Importar skin .wsz";
-                            icon: Icons.import-file;
-                            clicked => { State.import-wsz(); }
-                        }
-                    }
-                    if State.wsz-skins.length == 0: Text {
-                        text: "Cargá cualquier archivo .wsz clásico de Winamp/Webamp para aplicar sus colores, display LCD y espectro.";
-                        color: Palette.muted;
-                        font-size: 12px;
-                        wrap: word-wrap;
-                    }
-                    for skin in State.wsz-skins: HorizontalLayout {
-                        spacing: 8px;
-                        Chip {
-                            text: skin;
-                            active: State.active-wsz == skin;
-                            clicked => { State.select-wsz(skin); }
-                        }
-                        IconButton {
-                            icon: Icons.delete;
-                            icon-size: 18px;
-                            width: 34px;
-                            height: 34px;
-                            tint: Palette.muted;
-                            accessible-role: button;
-                            accessible-label: "Borrar skin " + skin;
-                            clicked => { State.delete-wsz(skin); }
-                        }
+                width: 44px;
+                height: 44px;
+                border-radius: 22px * Palette.round;
+                background: Palette.accent-soft;
+                Icon {
+                    commands: Icons.import-file;
+                    size: 24px;
+                    tint: Palette.accent-ink;
+                }
+            }
+        }
+        Text {
+            text: "Importar skin .wsz";
+            color: Palette.text;
+            font-size: 14px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: "Skins clásicas de Winamp";
+            color: Palette.muted;
+            font-size: 11.5px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: root.current ? 2.5px : 1px;
+        border-color: root.current ? Palette.accent : ta.has-hover ? Palette.accent.with-alpha(0.7) : Palette.hairline;
+    }
+    Rectangle {
+        visible: root.current;
+        x: parent.width - self.width - 9px;
+        y: 9px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: Palette.accent;
+        Icon {
+            commands: Icons.check;
+            size: 17px;
+            tint: Palette.on-accent;
+        }
+    }
+    ta := TouchArea {
+        // Leaves the delete button its own clicks.
+        height: root.index >= 0 ? parent.height - 40px : parent.height;
+        y: 0;
+        mouse-cursor: pointer;
+        clicked => {
+            if root.index >= 0 { State.select-wsz(root.name); } else { State.import-wsz(); }
+        }
+    }
+}
+
+// The theme in use, large, on top of the gallery.
+component GalleryHero inherits Rectangle {
+    border-radius: 20px * Palette.round;
+    clip: true;
+    background: Palette.bg;
+    Scene {
+        width: root.width;
+        height: root.height;
+        t: Palette.current;
+        cache-rendering-hint: true;
+    }
+    Rectangle {
+        background: @linear-gradient(90deg, Palette.bg.with-alpha(0.86) 0%, Palette.bg.with-alpha(0.55) 45%, Palette.bg.with-alpha(0) 85%);
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: 1px;
+        border-color: Palette.glass-edge;
+    }
+    VerticalLayout {
+        padding: 18px;
+        padding-right: root.width * 0.16;
+        alignment: end;
+        spacing: 2px;
+        Text {
+            text: Palette.custom-skin ? "SKIN DE WINAMP" : "TEMA ACTUAL";
+            color: Palette.accent-ink;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+        }
+        Text {
+            text: Palette.name;
+            color: Palette.text;
+            font-family: Palette.display-font;
+            // Long names get a smaller face instead of an ellipsis.
+            font-size: (Palette.name.character-count > 14 ? 25px : Palette.name.character-count > 10 ? 29px : 32px) * Palette.display-scale;
+            font-weight: Palette.display-weight;
+            overflow: elide;
+        }
+        Text {
+            text: Palette.families[Palette.family];
+            color: Palette.muted;
+            font-size: 13px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            padding-top: 12px;
+            alignment: start;
+            PillButton {
+                text: "Sorpréndeme";
+                icon: Icons.sparkle;
+                clicked => { State.surprise-theme(); }
+            }
+        }
+    }
+}
+
+// Every theme by family, like a skin browser: a live preview of each one.
+component ThemesPage inherits VerticalLayout {
+    in property <bool> wide;
+    property <length> pad: wide ? 24px : 16px;
+    property <length> gap: 12px;
+    property <length> inner: self.width - 2 * root.pad;
+    property <int> cols: max(2, floor((root.inner + root.gap) / (root.wide ? 214px : 158px)));
+    property <length> cw: floor((root.inner - (root.cols - 1) * root.gap) / root.cols / 1px) * 1px;
+    property <length> ch: round(root.cw * 0.66 / 1px) * 1px;
+    property <length> hero-h: root.wide ? 230px : 200px;
+    changed cols => { State.gallery-layout(root.cols); }
+    init => { State.gallery-layout(root.cols); }
+    PageTitle {
+        title: "Temas";
+        pad: root.pad;
+        IconButton {
+            icon: Icons.import-file;
+            y: (parent.height - self.height) / 2;
+            accessible-role: button;
+            accessible-label: "Importar skin .wsz";
+            clicked => { State.import-wsz(); }
+        }
+    }
+    Flickable {
+        height: 52px;
+        content-width: families.preferred-width;
+        families := HorizontalLayout {
+            padding-top: 4px;
+            padding-bottom: 12px;
+            padding-left: root.pad;
+            padding-right: root.pad;
+            spacing: 8px;
+            Chip {
+                text: "Todos · " + State.family-counts[Palette.families.length];
+                active: State.gallery-family == -1;
+                clicked => { State.gallery-filter(-1); }
+            }
+            for name[f] in Palette.families: Chip {
+                text: name + " · " + State.family-counts[f];
+                active: State.gallery-family == f;
+                clicked => { State.gallery-filter(f); }
+            }
+        }
+    }
+    ListView {
+        vertical-stretch: 1;
+        for row in State.gallery-rows: Rectangle {
+            height: row.kind == 0 ? 48px : row.kind == 3 ? root.hero-h + root.gap : root.ch + root.gap;
+            if row.kind == 3: GalleryHero {
+                x: root.pad;
+                y: 0;
+                width: parent.width - 2 * root.pad;
+                height: root.hero-h;
+            }
+            if row.kind == 0: HorizontalLayout {
+                x: root.pad;
+                width: parent.width - 2 * root.pad;
+                padding-top: 10px;
+                spacing: 8px;
+                alignment: start;
+                Text {
+                    text: row.title;
+                    color: Palette.text;
+                    font-size: 17px;
+                    font-weight: 800;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    y: (parent.height - self.height) / 2 + 5px;
+                    width: count.preferred-width + 14px;
+                    height: 20px;
+                    border-radius: 10px * Palette.round;
+                    background: Palette.accent-soft;
+                    count := Text {
+                        text: row.count;
+                        color: Palette.text;
+                        font-size: 11.5px;
+                        font-weight: 700;
                     }
                 }
             }
-            Rectangle { height: 8px; }
-            Text {
-                text: "Tema de color";
-                color: Palette.text;
-                font-size: 16px;
-                font-weight: 700;
+            if row.kind == 1: Rectangle {
+                for item[c] in row.items: ThemeCard {
+                    x: root.pad + c * (root.cw + root.gap);
+                    y: 0;
+                    width: root.cw;
+                    height: root.ch;
+                    index: item;
+                }
             }
-            Rectangle {
-                property <length> gap: 10px;
-                property <int> cols: max(2, floor((self.width + gap) / 170px));
-                property <length> cw: (self.width - (cols - 1) * gap) / cols;
-                property <length> ch: 92px;
-                height: ceil(Palette.themes.length / cols) * (ch + gap);
-                for theme[i] in Palette.themes: Rectangle {
-                    x: mod(i, parent.cols) * (parent.cw + parent.gap);
-                    y: floor(i / parent.cols) * (parent.ch + parent.gap);
-                    width: parent.cw;
-                    height: parent.ch;
-                    border-radius: 12px * Palette.round;
-                    clip: true;
-                    background: @linear-gradient(160deg, theme.bg 0%, theme.bg-2 100%);
-                    border-width: Palette.theme == i ? 3px : 1px;
-                    border-color: Palette.theme == i ? Palette.accent : Palette.stroke;
-                    accessible-role: button;
-                    accessible-label: "Tema " + theme.name;
-                    accessible-action-default => { State.set-theme(i); }
-                    // Miniature of the app in this theme.
-                    Rectangle {
-                        x: 10px;
-                        y: 10px;
-                        width: 30px;
-                        height: 30px;
-                        border-radius: (theme.skin ? 0px : 6px * theme.round);
-                        background: theme.accent;
-                    }
-                    Rectangle {
-                        x: 48px;
-                        y: 13px;
-                        width: parent.width - 64px;
-                        height: 8px;
-                        border-radius: theme.skin ? 0px : 4px;
-                        background: theme.text;
-                    }
-                    Rectangle {
-                        x: 48px;
-                        y: 28px;
-                        width: (parent.width - 64px) * 0.6;
-                        height: 6px;
-                        border-radius: theme.skin ? 0px : 3px;
-                        background: theme.muted;
-                    }
-                    Rectangle {
-                        y: parent.height - self.height;
-                        height: 38px;
-                        background: theme.surface;
-                        Text {
-                            x: 10px;
-                            width: parent.width - (Palette.theme == i ? 40px : 20px);
-                            text: theme.name;
-                            color: theme.text;
-                            font-size: 13px;
-                            font-weight: Palette.theme == i ? 700 : 500;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        if Palette.theme == i: Icon {
-                            x: parent.width - 30px;
-                            commands: Icons.check;
-                            tint: theme.accent;
-                            size: 20px;
-                        }
-                    }
-                    TouchArea {
-                        clicked => { State.set-theme(i); }
-                    }
+            if row.kind == 2: Rectangle {
+                for item[c] in row.items: SkinCard {
+                    x: root.pad + c * (root.cw + root.gap);
+                    y: 0;
+                    width: root.cw;
+                    height: root.ch;
+                    index: item;
                 }
             }
         }
@@ -1193,11 +1526,13 @@ component MiniPlayer inherits Rectangle {
         y: 4px;
         width: parent.width - 16px;
         height: parent.height - 8px;
-        border-radius: 12px * Palette.round;
+        border-radius: 14px * Palette.round;
         clip: true;
         background: Palette.skin ? Palette.lcd : Palette.tint(State.now-tint);
         animate background { duration: 500ms; }
-        if Palette.skin: Bevel { sunken: true; }
+        border-width: Palette.skin ? 0px : 1px;
+        border-color: Palette.glass-edge;
+        Bevel { visible: Palette.skin; sunken: true; }
         // Tap opens the player; a sideways drag changes track.
         TouchArea {
             pointer-event(ev) => {
@@ -1298,13 +1633,364 @@ component MiniPlayer inherits Rectangle {
     }
 }
 
+// A piece of a .wsz bitmap, scaled without smoothing. Coordinates are skin pixels.
+component Sprite inherits Image {
+    in property <length> px;
+    in property <int> sx;
+    in property <int> sy;
+    in property <int> sw;
+    in property <int> sh;
+    in property <int> dx;
+    in property <int> dy;
+    x: root.dx * root.px;
+    y: root.dy * root.px;
+    width: root.sw * root.px;
+    height: root.sh * root.px;
+    source-clip-x: root.sx;
+    source-clip-y: root.sy;
+    source-clip-width: root.sw;
+    source-clip-height: root.sh;
+    image-fit: fill;
+    image-rendering: pixelated;
+}
+
+// A button of the skin; its pressed sprite sits at (press-x, press-y) from the normal one.
+component SpriteButton inherits Rectangle {
+    in property <image> source;
+    in property <length> px;
+    in property <int> sx;
+    in property <int> sy;
+    in property <int> sw;
+    in property <int> sh;
+    in property <int> dx;
+    in property <int> dy;
+    in property <int> press-x;
+    in property <int> press-y;
+    callback clicked();
+    x: root.dx * root.px;
+    y: root.dy * root.px;
+    width: root.sw * root.px;
+    height: root.sh * root.px;
+    accessible-role: button;
+    accessible-action-default => { root.clicked(); }
+    Sprite {
+        source: root.source;
+        px: root.px;
+        sx: ta.pressed ? root.sx + root.press-x : root.sx;
+        sy: ta.pressed ? root.sy + root.press-y : root.sy;
+        sw: root.sw;
+        sh: root.sh;
+        dx: 0;
+        dy: 0;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The main window of the active .wsz skin, drawn from its own bitmaps and working like the
+// original: transport buttons, time display, scrolling title, seek, volume, balance,
+// shuffle, repeat, EQ and playlist buttons.
+component WinampMain inherits Rectangle {
+    callback close();
+    callback eject();
+    callback open-eq();
+    callback open-list();
+    callback open-skins();
+    // One skin pixel in logical pixels: whole quarters when enlarging keep the pixels even.
+    property <float> fit: root.width / 275px;
+    property <length> px: (root.fit >= 1 ? floor(root.fit * 4) / 4 : root.fit) * 1px;
+    height: 116 * root.px;
+    property <bool> loaded: State.has-current && State.duration > 0;
+    property <float> shown-time: State.time-remaining ? max(0, State.duration - State.position) : State.position;
+    property <int> secs: floor(root.shown-time);
+    property <int> mins: min(99, floor(root.secs / 60));
+    property <float> drag-seek;
+    property <float> drag-volume;
+    property <float> drag-balance;
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: 0;
+        width: 275 * root.px;
+        height: 116 * root.px;
+        Sprite { source: State.wa-main; px: root.px; sx: 0; sy: 0; sw: 275; sh: 116; dx: 0; dy: 0; }
+        // Title bar with its buttons and the clutter bar.
+        Sprite { visible: State.wa-titlebar.width >= 302; source: State.wa-titlebar; px: root.px; sx: 27; sy: 0; sw: 275; sh: 14; dx: 0; dy: 0; }
+        Sprite { visible: State.wa-titlebar.width >= 312; source: State.wa-titlebar; px: root.px; sx: 304; sy: 0; sw: 8; sh: 43; dx: 10; dy: 22; }
+        SpriteButton {
+            visible: State.wa-titlebar.width >= 27;
+            source: State.wa-titlebar; px: root.px; sx: 0; sy: 0; sw: 9; sh: 9; dx: 6; dy: 3; press-y: 9;
+            accessible-label: "Temas y skins";
+            clicked => { root.open-skins(); }
+        }
+        SpriteButton {
+            visible: State.wa-titlebar.width >= 27;
+            source: State.wa-titlebar; px: root.px; sx: 9; sy: 0; sw: 9; sh: 9; dx: 244; dy: 3; press-y: 9;
+            accessible-label: "Minimizar";
+            clicked => { root.close(); }
+        }
+        SpriteButton {
+            visible: State.wa-titlebar.width >= 27;
+            source: State.wa-titlebar; px: root.px; sx: 0; sy: 18; sw: 9; sh: 9; dx: 254; dy: 3; press-x: 9;
+            accessible-label: "Modo compacto Windowshade";
+            clicked => { State.toggle-windowshade(); }
+        }
+        SpriteButton {
+            visible: State.wa-titlebar.width >= 27;
+            source: State.wa-titlebar; px: root.px; sx: 18; sy: 0; sw: 9; sh: 9; dx: 264; dy: 3; press-y: 9;
+            accessible-label: "Cerrar";
+            clicked => { root.close(); }
+        }
+        // Play state and time.
+        Sprite {
+            visible: State.wa-playpaus.width >= 27;
+            source: State.wa-playpaus; px: root.px;
+            sx: !State.has-current ? 18 : State.playing ? 0 : 9; sy: 0; sw: 9; sh: 9; dx: 26; dy: 28;
+        }
+        Sprite {
+            visible: State.wa-playpaus.width >= 42 && State.has-current;
+            source: State.wa-playpaus; px: root.px; sx: State.playing ? 39 : 36; sy: 0; sw: 3; sh: 9; dx: 24; dy: 28;
+        }
+        Sprite {
+            visible: State.has-current && State.time-remaining && State.wa-nums-ex;
+            source: State.wa-numbers; px: root.px; sx: 99; sy: 0; sw: 9; sh: 13; dx: 38; dy: 26;
+        }
+        Sprite {
+            visible: State.has-current && State.time-remaining && !State.wa-nums-ex;
+            source: State.wa-numbers; px: root.px; sx: 20; sy: 6; sw: 5; sh: 1; dx: 38; dy: 32;
+        }
+        for d[i] in [floor(root.mins / 10), mod(root.mins, 10), floor(mod(root.secs, 60) / 10), mod(root.secs, 10)]: Sprite {
+            visible: State.has-current;
+            source: State.wa-numbers;
+            px: root.px;
+            sx: d * 9;
+            sy: 0;
+            sw: 9;
+            sh: 13;
+            dx: [48, 60, 78, 90][i];
+            dy: 26;
+        }
+        Rectangle {
+            x: 36 * root.px;
+            y: 26 * root.px;
+            width: 64 * root.px;
+            height: 13 * root.px;
+            accessible-role: button;
+            accessible-label: "Tiempo transcurrido o restante";
+            accessible-action-default => { State.toggle-time-mode(); }
+            TouchArea { clicked => { State.toggle-time-mode(); } }
+        }
+        Spectrum {
+            x: 24 * root.px;
+            y: 43 * root.px;
+            width: 76 * root.px;
+            height: 16 * root.px;
+            active: State.playing;
+            levels: State.spectrum;
+            peaks: State.peaks;
+            wave: State.osc;
+            mode: State.vis-mode;
+            toggled => { State.toggle-vis(); }
+        }
+        // Song title, kbps, kHz, mono and stereo.
+        Image {
+            visible: State.has-current;
+            x: 111 * root.px; y: 27 * root.px; width: 154 * root.px; height: 6 * root.px;
+            source: State.wa-marquee; image-fit: fill; image-rendering: pixelated;
+        }
+        Image {
+            visible: State.has-current;
+            x: 111 * root.px; y: 43 * root.px; width: 15 * root.px; height: 6 * root.px;
+            source: State.wa-kbps; image-fit: fill; image-rendering: pixelated;
+        }
+        Image {
+            visible: State.has-current;
+            x: 156 * root.px; y: 43 * root.px; width: 10 * root.px; height: 6 * root.px;
+            source: State.wa-khz; image-fit: fill; image-rendering: pixelated;
+        }
+        Sprite {
+            visible: State.wa-monoster.width >= 56;
+            source: State.wa-monoster; px: root.px; sx: 29; sy: State.has-current && !State.stereo ? 0 : 12; sw: 27; sh: 12; dx: 212; dy: 41;
+        }
+        Sprite {
+            visible: State.wa-monoster.width >= 56;
+            source: State.wa-monoster; px: root.px; sx: 0; sy: State.has-current && State.stereo ? 0 : 12; sw: 29; sh: 12; dx: 239; dy: 41;
+        }
+        // Volume and balance.
+        Rectangle {
+            visible: State.wa-volume.width >= 68;
+            property <float> v: vol-ta.pressed ? root.drag-volume : State.volume;
+            x: 107 * root.px;
+            y: 57 * root.px;
+            width: 68 * root.px;
+            height: 13 * root.px;
+            accessible-role: slider;
+            accessible-label: "Volumen";
+            accessible-value: round(self.v * 100) + "%";
+            Sprite { source: State.wa-volume; px: root.px; sx: 0; sy: min(27, floor(parent.v * 28)) * 15; sw: 68; sh: 13; dx: 0; dy: 0; }
+            Sprite {
+                visible: State.wa-volume.height >= 433;
+                source: State.wa-volume; px: root.px; sx: vol-ta.pressed ? 0 : 15; sy: 422; sw: 14; sh: 11; dx: round(parent.v * 54); dy: 1;
+            }
+            vol-ta := TouchArea {
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.drag-volume = clamp((self.mouse-x / root.px - 7) / 54, 0, 1);
+                    }
+                    if event.kind == PointerEventKind.up {
+                        State.set-volume(root.drag-volume);
+                    }
+                }
+                moved => {
+                    root.drag-volume = clamp((self.mouse-x / root.px - 7) / 54, 0, 1);
+                    State.set-volume(root.drag-volume);
+                }
+            }
+        }
+        Rectangle {
+            visible: State.wa-balance.width >= 47;
+            property <float> b: bal-ta.pressed ? root.drag-balance : State.balance;
+            x: 177 * root.px;
+            y: 57 * root.px;
+            width: 38 * root.px;
+            height: 13 * root.px;
+            accessible-role: slider;
+            accessible-label: "Balance";
+            Sprite { source: State.wa-balance; px: root.px; sx: 9; sy: min(27, floor(abs(parent.b) * 28)) * 15; sw: 38; sh: 13; dx: 0; dy: 0; }
+            Sprite {
+                visible: State.wa-balance.height >= 433;
+                source: State.wa-balance; px: root.px; sx: bal-ta.pressed ? 0 : 15; sy: 422; sw: 14; sh: 11; dx: round((parent.b + 1) * 12); dy: 1;
+            }
+            bal-ta := TouchArea {
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.drag-balance = clamp((self.mouse-x / root.px - 7) / 12 - 1, -1, 1);
+                    }
+                    if event.kind == PointerEventKind.up {
+                        // Snaps to the centre like Winamp.
+                        State.set-balance(abs(root.drag-balance) < 0.12 ? 0 : root.drag-balance);
+                    }
+                }
+                moved => {
+                    root.drag-balance = clamp((self.mouse-x / root.px - 7) / 12 - 1, -1, 1);
+                }
+            }
+        }
+        // Seek bar.
+        Rectangle {
+            property <float> frac: seek-ta.pressed ? root.drag-seek : (root.loaded ? clamp(State.position / State.duration, 0, 1) : 0);
+            x: 16 * root.px;
+            y: 72 * root.px;
+            width: 248 * root.px;
+            height: 10 * root.px;
+            accessible-role: slider;
+            accessible-label: "Posición";
+            accessible-value: State.position-text;
+            Sprite { source: State.wa-posbar; px: root.px; sx: 0; sy: 0; sw: 248; sh: 10; dx: 0; dy: 0; }
+            Sprite {
+                visible: root.loaded && State.wa-posbar.width >= 307;
+                source: State.wa-posbar; px: root.px; sx: seek-ta.pressed ? 278 : 248; sy: 0; sw: 29; sh: 10; dx: round(parent.frac * 219); dy: 0;
+            }
+            seek-ta := TouchArea {
+                enabled: root.loaded;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.drag-seek = clamp((self.mouse-x / root.px - 14.5) / 219, 0, 1);
+                    }
+                    if event.kind == PointerEventKind.up {
+                        State.seek(root.drag-seek * State.duration);
+                    }
+                }
+                moved => {
+                    root.drag-seek = clamp((self.mouse-x / root.px - 14.5) / 219, 0, 1);
+                }
+            }
+        }
+        // Transport.
+        SpriteButton {
+            source: State.wa-cbuttons; px: root.px; sx: 0; sy: 0; sw: 23; sh: 18; dx: 16; dy: 88; press-y: 18;
+            accessible-label: "Anterior";
+            clicked => { State.prev(); }
+        }
+        SpriteButton {
+            source: State.wa-cbuttons; px: root.px; sx: 23; sy: 0; sw: 23; sh: 18; dx: 39; dy: 88; press-y: 18;
+            accessible-label: "Reproducir";
+            clicked => { if State.has-current && !State.playing { State.toggle-play(); } }
+        }
+        SpriteButton {
+            source: State.wa-cbuttons; px: root.px; sx: 46; sy: 0; sw: 23; sh: 18; dx: 62; dy: 88; press-y: 18;
+            accessible-label: "Pausa";
+            clicked => { if State.has-current { State.toggle-play(); } }
+        }
+        SpriteButton {
+            source: State.wa-cbuttons; px: root.px; sx: 69; sy: 0; sw: 23; sh: 18; dx: 85; dy: 88; press-y: 18;
+            accessible-label: "Detener";
+            clicked => {
+                if State.playing { State.toggle-play(); }
+                if State.has-current { State.seek(0); }
+            }
+        }
+        SpriteButton {
+            source: State.wa-cbuttons; px: root.px; sx: 92; sy: 0; sw: 22; sh: 18; dx: 108; dy: 88; press-y: 18;
+            accessible-label: "Siguiente";
+            clicked => { State.next(); }
+        }
+        SpriteButton {
+            source: State.wa-cbuttons; px: root.px; sx: 114; sy: 0; sw: 22; sh: 16; dx: 136; dy: 89; press-y: 16;
+            accessible-label: "Abrir biblioteca";
+            clicked => { root.eject(); }
+        }
+        SpriteButton {
+            visible: State.wa-shufrep.width >= 75;
+            source: State.wa-shufrep; px: root.px; sx: 28; sy: State.shuffle ? 30 : 0; sw: 47; sh: 15; dx: 164; dy: 89; press-y: 15;
+            accessible-label: "Aleatorio";
+            clicked => { State.toggle-shuffle(); }
+        }
+        SpriteButton {
+            visible: State.wa-shufrep.width >= 28;
+            source: State.wa-shufrep; px: root.px; sx: 0; sy: State.repeat-mode != 0 ? 30 : 0; sw: 28; sh: 15; dx: 210; dy: 89; press-y: 15;
+            accessible-label: "Repetir";
+            clicked => { State.cycle-repeat(); }
+        }
+        SpriteButton {
+            visible: State.wa-shufrep.height >= 85 && State.wa-shufrep.width >= 92;
+            source: State.wa-shufrep; px: root.px; sx: 0; sy: 61; sw: 23; sh: 12; dx: 219; dy: 58; press-x: 46;
+            accessible-label: "Ecualizador";
+            clicked => { root.open-eq(); }
+        }
+        SpriteButton {
+            visible: State.wa-shufrep.height >= 85 && State.wa-shufrep.width >= 92;
+            source: State.wa-shufrep; px: root.px; sx: 23; sy: 61; sw: 23; sh: 12; dx: 242; dy: 58; press-x: 46;
+            accessible-label: "Lista de reproducción";
+            clicked => { root.open-list(); }
+        }
+    }
+}
+
 component PlayerControls inherits VerticalLayout {
     in property <bool> compact;
     in property <bool> shortcuts;
     callback go(int);
+    callback close();
+    // Width of the Winamp main window, set from the player's size (not the layout's, which
+    // would depend on the window's own height).
+    in property <length> deck-width: 275px;
     alignment: center;
     spacing: compact ? 4px : 12px;
-    if Palette.skin: Rectangle {
+    // A .wsz skin with its bitmaps plays in its own Winamp main window.
+    if State.wa-ready: HorizontalLayout {
+        alignment: center;
+        WinampMain {
+            width: root.deck-width;
+            close => { root.close(); }
+            eject => { root.go(0); }
+            open-eq => { root.go(4); }
+            open-list => { root.go(3); }
+            open-skins => { root.go(5); }
+        }
+    }
+    if Palette.skin && !State.wa-ready: Rectangle {
         height: root.compact ? 74px : 96px;
         background: Palette.lcd;
         Bevel { sunken: true; }
@@ -1581,7 +2267,17 @@ component FullPlayer inherits Rectangle {
     in property <length> left-inset;
     in property <length> right-inset;
     property <bool> landscape: self.width > self.height * 1.1;
-    background: Palette.skin ? Palette.backdrop : @linear-gradient(180deg, Palette.tint(State.now-tint) 0%, Palette.tint-deep(State.now-tint) 55%, Palette.bg 100%);
+    background: Palette.bg;
+    // The blurred cover of the song, or the artwork of the theme when there is none.
+    if Palette.skin || !State.has-cover: Scene {
+        width: 100%;
+        height: 100%;
+        t: Palette.current;
+        cache-rendering-hint: true;
+    }
+    if Palette.skin || !State.has-cover: Rectangle {
+        background: @linear-gradient(180deg, Palette.veil-top 0%, Palette.veil 50%, Palette.veil-strong 100%);
+    }
     if !Palette.skin && State.has-cover: Image {
         width: 100%;
         height: 100%;
@@ -1763,8 +2459,10 @@ component FullPlayer inherits Rectangle {
                 PlayerControls {
                     horizontal-stretch: 1;
                     max-width: 600px;
+                    deck-width: min(root.width - root.left-inset - root.right-inset - 40px, 600px);
                     shortcuts: !State.desktop;
                     go(tab) => { root.go(tab); }
+                    close => { root.close(); }
                 }
             }
         }
@@ -1810,6 +2508,9 @@ component FullPlayer inherits Rectangle {
                 alignment: center;
                 PlayerControls {
                     compact: root.height < 500px;
+                    deck-width: max(200px, min((root.width - root.left-inset - root.right-inset - 40px) * 0.5, 412px, (root.height - root.top-inset - root.bottom-inset - 260px) * 2.37));
+                    go(tab) => { root.go(tab); }
+                    close => { root.close(); }
                 }
             }
         }
@@ -1820,7 +2521,7 @@ component NowPanel inherits Rectangle {
     callback expand();
     in property <length> top-inset;
     in property <length> bottom-inset;
-    background: @linear-gradient(180deg, Palette.tint(State.now-tint) 0%, Palette.surface 65%);
+    background: @linear-gradient(180deg, Palette.tint(State.now-tint).with-alpha(0.9) 0%, Palette.glass 65%);
     VerticalLayout {
         x: 0;
         width: parent.width;
@@ -1909,7 +2610,7 @@ component Sheet inherits Rectangle {
         border-bottom-left-radius: root.wide ? 20px * Palette.round : 0px;
         border-bottom-right-radius: root.wide ? 20px * Palette.round : 0px;
         clip: true;
-        if Palette.skin: Bevel { depth: 3px; }
+        Bevel { visible: Palette.skin; depth: 3px; }
         TouchArea { }
         VerticalLayout {
             padding-top: 10px;
@@ -2013,7 +2714,8 @@ component NavItem inherits Rectangle {
     in property <bool> active;
     in property <int> badge;
     callback clicked();
-    if Palette.skin: Rectangle {
+    Rectangle {
+        visible: Palette.skin;
         x: 2px;
         y: 2px;
         width: parent.width - 4px;
@@ -2040,7 +2742,8 @@ component NavItem inherits Rectangle {
                 commands: root.icon;
                 tint: root.active ? Palette.text : Palette.muted;
             }
-            if root.badge > 0: Rectangle {
+            Rectangle {
+                visible: root.badge > 0;
                 x: parent.width / 2 + 6px;
                 y: -2px;
                 width: 18px;
@@ -2049,7 +2752,7 @@ component NavItem inherits Rectangle {
                 background: Palette.accent;
                 Text {
                     text: root.badge;
-                    color: Palette.text;
+                    color: Palette.on-accent;
                     font-size: 10px;
                     font-weight: 700;
                 }
@@ -2077,8 +2780,9 @@ component SidebarItem inherits Rectangle {
         ? (Palette.skin ? Palette.surface-3 : Palette.accent-soft)
         : (sta.has-hover ? Palette.surface-2 : transparent);
     animate background { duration: 140ms; }
-    if Palette.skin && root.active: Bevel { sunken: true; }
-    if root.active && !Palette.skin: Rectangle {
+    Bevel { visible: Palette.skin && root.active; sunken: true; }
+    Rectangle {
+        visible: root.active && !Palette.skin;
         x: 0;
         y: 9px;
         width: 3px;
@@ -2138,8 +2842,8 @@ component DesktopDock inherits Rectangle {
     callback open-eq();
     callback open-queue();
     height: 86px;
-    background: Palette.skin ? Palette.surface : Palette.bar;
-    if Palette.skin: Bevel { depth: 2px; }
+    background: Palette.skin ? Palette.surface : Palette.glass-strong;
+    Bevel { visible: Palette.skin; depth: 2px; }
     Rectangle {
         y: 0;
         width: parent.width;
@@ -2241,7 +2945,7 @@ component DesktopDock inherits Rectangle {
                     drop-shadow-blur: Palette.skin ? 0 : 12px;
                     drop-shadow-offset-y: Palette.skin ? 0 : 3px;
                     drop-shadow-color: #00000055;
-                    if Palette.skin: Bevel { sunken: play-ta.pressed; }
+                    Bevel { visible: Palette.skin; sunken: play-ta.pressed; }
                     play-ta := TouchArea {
                         mouse-cursor: pointer;
                         clicked => { State.toggle-play(); }
@@ -2400,12 +3104,13 @@ component DesktopRightPanel inherits Rectangle {
     in-out property <int> tab: 0; // 0 = Ahora, 1 = Letras, 2 = Cola
     callback close();
     callback expand();
-    background: Palette.surface;
+    callback go(int);
+    background: Palette.skin ? Palette.surface : Palette.glass;
     border-radius: Palette.skin ? 0 : 14px * Palette.round;
     border-width: Palette.skin ? 0 : 1px;
-    border-color: Palette.stroke;
+    border-color: Palette.glass-edge;
     clip: true;
-    if Palette.skin: Bevel { sunken: true; }
+    Bevel { visible: Palette.skin; sunken: true; }
     VerticalLayout {
         padding: 14px;
         spacing: 12px;
@@ -2478,7 +3183,14 @@ component DesktopRightPanel inherits Rectangle {
                     overflow: elide;
                 }
             }
-            Rectangle {
+            if State.wa-ready: WinampMain {
+                close => { root.close(); }
+                eject => { root.go(0); }
+                open-eq => { root.go(4); }
+                open-list => { root.tab = 2; }
+                open-skins => { root.go(5); }
+            }
+            if !State.wa-ready: Rectangle {
                 height: 54px;
                 border-radius: 10px * Palette.round;
                 background: Palette.lcd;
@@ -2616,10 +3328,32 @@ export component AppWindow inherits Window {
     ];
     title: "Tein";
     icon: @image-url("../docs/logo.png");
-    background: Palette.backdrop;
+    background: Palette.bg;
     preferred-width: State.desktop ? 1200px : 400px;
     preferred-height: State.desktop ? 760px : 820px;
     default-font-size: 14px;
+    // Text fields, scroll bars and spinners follow light and dark themes.
+    property <bool> light-theme: Palette.light;
+    changed light-theme => { StdPalette.color-scheme = root.light-theme ? ColorScheme.light : ColorScheme.dark; }
+    init => { StdPalette.color-scheme = root.light-theme ? ColorScheme.light : ColorScheme.dark; }
+
+    // The artwork of the theme behind everything, under a veil that keeps text readable:
+    // thin at the top, where titles sit, thicker behind lists.
+    Scene {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        t: Palette.current;
+        cache-rendering-hint: true;
+    }
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: root.desktop-ui ? Palette.veil-top : @linear-gradient(180deg, Palette.veil-top 0%, Palette.veil-top 9%, Palette.veil 30%, Palette.veil-strong 100%);
+    }
 
     // Modern PC / Notebook layout (>= 820px)
     if root.desktop-ui: VerticalLayout {
@@ -2637,11 +3371,11 @@ export component AppWindow inherits Window {
             // Left Sidebar
             Rectangle {
                 width: clamp(root.width * 0.17, 176px, 224px);
-                background: Palette.surface;
+                background: Palette.skin ? Palette.surface : Palette.glass;
                 border-radius: Palette.skin ? 0 : 14px * Palette.round;
                 border-width: Palette.skin ? 0 : 1px;
-                border-color: Palette.stroke;
-                if Palette.skin: Bevel { depth: 2px; }
+                border-color: Palette.glass-edge;
+                Bevel { visible: Palette.skin; depth: 2px; }
                 VerticalLayout {
                     padding: 14px;
                     spacing: 4px;
@@ -2680,6 +3414,12 @@ export component AppWindow inherits Window {
                         active: root.current-tab == i;
                         badge: i == 2 ? State.active-downloads : 0;
                         clicked => { root.current-tab = i; }
+                    }
+                    SidebarItem {
+                        icon: Icons.palette;
+                        label: "Temas";
+                        active: root.current-tab == 5;
+                        clicked => { root.current-tab = 5; }
                     }
                     Rectangle { height: 10px; }
                     Rectangle { height: 1px; background: Palette.stroke; }
@@ -2727,24 +3467,27 @@ export component AppWindow inherits Window {
             // Center Content Canvas
             Rectangle {
                 horizontal-stretch: 1;
-                background: Palette.skin ? transparent : Palette.surface.mix(Palette.bg, 0.55);
+                background: Palette.skin ? Palette.veil-strong : Palette.veil;
                 border-radius: Palette.skin ? 0 : 14px * Palette.round;
                 border-width: Palette.skin ? 0 : 1px;
-                border-color: Palette.stroke;
+                border-color: Palette.glass-edge;
                 clip: true;
-                if Palette.skin: Bevel { sunken: true; }
+                Bevel { visible: Palette.skin; sunken: true; }
                 if root.current-tab == 0: FadeIn { LibraryPage { wide: true; } }
                 if root.current-tab == 1: FadeIn { SearchPage { wide: true; } }
                 if root.current-tab == 2: FadeIn { DownloadsPage { wide: true; } }
                 if root.current-tab == 3: FadeIn { QueuePage { wide: true; } }
-                if root.current-tab == 4: FadeIn { SettingsPage { wide: true; } }
+                if root.current-tab == 4: FadeIn { SettingsPage { wide: true; open-themes => { root.current-tab = 5; } } }
+                if root.current-tab == 5: FadeIn { ThemesPage { wide: true; } }
             }
             // Right Inspector Panel (Now Playing / Lyrics / Queue)
             if root.desktop-panel-open && root.width >= 980px: DesktopRightPanel {
-                width: clamp(root.width * 0.24, 244px, 312px);
+                // Room for a .wsz main window at its real size (275 px plus padding).
+                width: State.wa-ready ? clamp(root.width * 0.24, 303px, 330px) : clamp(root.width * 0.24, 244px, 312px);
                 tab <=> root.desktop-panel-tab;
                 close => { root.desktop-panel-open = false; }
                 expand => { root.player-open = true; }
+                go(tab) => { root.current-tab = tab; }
             }
         }
         DesktopDock {
@@ -2767,7 +3510,7 @@ export component AppWindow inherits Window {
         padding-right: root.right-inset;
         if root.wide: Rectangle {
             width: 92px;
-            background: Palette.surface;
+            background: Palette.skin ? Palette.surface : Palette.glass;
             VerticalLayout {
                 padding-top: root.top-inset + 18px;
                 padding-bottom: root.bottom-inset + 12px;
@@ -2789,6 +3532,13 @@ export component AppWindow inherits Window {
                     badge: i == 2 ? State.active-downloads : 0;
                     clicked => { root.current-tab = i; }
                 }
+                NavItem {
+                    height: 72px;
+                    icon: Icons.palette;
+                    label: "Temas";
+                    active: root.current-tab == 5;
+                    clicked => { root.current-tab = 5; }
+                }
             }
         }
         VerticalLayout {
@@ -2796,12 +3546,13 @@ export component AppWindow inherits Window {
             if Palette.skin: TitleStrip { text: "TEIN · " + Palette.name; }
             Rectangle {
                 vertical-stretch: 1;
-                if Palette.skin: Bevel { sunken: true; }
+                Bevel { visible: Palette.skin; sunken: true; }
                 if root.current-tab == 0: FadeIn { LibraryPage { wide: root.wide; } }
                 if root.current-tab == 1: FadeIn { SearchPage { wide: root.wide; } }
                 if root.current-tab == 2: FadeIn { DownloadsPage { wide: root.wide; } }
                 if root.current-tab == 3: FadeIn { QueuePage { wide: root.wide; } }
-                if root.current-tab == 4: FadeIn { SettingsPage { wide: root.wide; } }
+                if root.current-tab == 4: FadeIn { SettingsPage { wide: root.wide; open-themes => { root.current-tab = 5; } } }
+                if root.current-tab == 5: FadeIn { ThemesPage { wide: root.wide; } }
             }
             if root.mini: MiniPlayer {
                 show-next: root.wide;
@@ -2809,18 +3560,19 @@ export component AppWindow inherits Window {
             }
             if !root.wide: Rectangle {
                 height: 64px + root.bottom-inset;
-                background: Palette.bar;
+                background: Palette.skin ? Palette.bar : Palette.glass-strong;
                 Rectangle {
                     y: 0;
                     height: 1px;
-                    background: Palette.stroke;
+                    background: Palette.hairline;
                 }
                 HorizontalLayout {
                     padding-bottom: root.bottom-inset;
                     for tab[i] in root.tabs: NavItem {
                         icon: tab.icon;
                         label: tab.label;
-                        active: root.current-tab == i;
+                        // The theme gallery lives under Ajustes on phones.
+                        active: root.current-tab == i || (i == 4 && root.current-tab == 5);
                         badge: i == 2 ? State.active-downloads : 0;
                         clicked => { root.current-tab = i; }
                     }
@@ -2896,7 +3648,7 @@ export component AppWindow inherits Window {
             height: min(State.edit-mode == 0 ? 330px : State.edit-mode == 1 ? 260px : 190px, parent.height - root.top-inset - root.bottom-inset - 16px);
             background: Palette.surface;
             border-radius: 16px * Palette.round;
-            if Palette.skin: Bevel { depth: 3px; }
+            Bevel { visible: Palette.skin; depth: 3px; }
             VerticalLayout {
                 padding: 16px;
                 spacing: 8px;
@@ -2933,9 +3685,12 @@ export component AppWindow inherits Window {
         x: (parent.width - self.width) / 2;
         y: parent.height - root.bottom-inset - (root.desktop-ui ? 102px : (root.wide ? 24px : 76px)) - (root.mini ? 72px : 0px) - self.height;
         border-radius: 23px * Palette.round;
-        background: #33333ff2;
-        drop-shadow-blur: 16px;
-        drop-shadow-color: #00000080;
+        background: Palette.surface-3.with-alpha(0.97);
+        border-width: 1px;
+        border-color: Palette.glass-edge;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: #00000070;
         Text {
             x: 18px;
             width: parent.width - 36px;

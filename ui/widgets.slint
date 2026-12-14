@@ -1,4 +1,12 @@
 import "fonts/VT323-Regular.ttf";
+// Title typefaces of the themes (Palette.display-font), subset to Latin.
+import "fonts/Bangers-Regular.ttf";
+import "fonts/Cinzel-Bold.ttf";
+import "fonts/Nunito-ExtraBold.ttf";
+import "fonts/TeinOrbit-ExtraBold.ttf";
+import "fonts/TeinPixel-Regular.ttf";
+import "fonts/TeinCartoon-Regular.ttf";
+import "fonts/TeinGroove-Regular.ttf";
 import { Palette, Icons } from "theme.slint";
 import { LineEdit } from "std-widgets.slint";
 
@@ -128,13 +136,13 @@ export component IconButton inherits Rectangle {
     width: 44px;
     height: 44px;
     border-radius: self.width / 2 * Palette.round;
-    background: filled ? (ta.pressed ? root.fill.darker(20%) : root.fill) : Palette.skin ? (ta.pressed ? Palette.surface-3 : Palette.surface-2) : (ta.pressed ? Palette.overlay : transparent);
+    background: filled ? (ta.pressed ? root.fill.darker(20%) : ta.has-hover ? root.fill.brighter(8%) : root.fill) : Palette.skin ? (ta.pressed ? Palette.surface-3 : Palette.surface-2) : (ta.pressed ? Palette.overlay : ta.has-hover ? Palette.hover : transparent);
     animate background { duration: 120ms; }
-    drop-shadow-blur: root.filled && !Palette.skin && !ta.pressed ? 6px : 0px;
+    drop-shadow-blur: root.filled && !Palette.skin && !ta.pressed ? 10px : 0px;
     drop-shadow-offset-y: root.filled && !Palette.skin && !ta.pressed ? 3px : 0px;
-    drop-shadow-color: #00000066;
-    if root.filled && !Palette.skin: Depth { radius: root.border-radius; pressed: ta.pressed; }
-    if Palette.skin: Bevel { sunken: ta.pressed; }
+    drop-shadow-color: root.fill.with-alpha(0.35);
+    Depth { visible: root.filled && !Palette.skin; radius: root.border-radius; pressed: ta.pressed; }
+    Bevel { visible: Palette.skin; sunken: ta.pressed; }
     Icon {
         commands: root.icon;
         tint: root.tint;
@@ -161,23 +169,21 @@ export component Chip inherits Rectangle {
     callback clicked();
     height: 36px;
     border-radius: 18px * Palette.round;
-    background: active ? Palette.text : (ta.pressed ? Palette.surface-3 : Palette.surface-2);
+    background: active ? Palette.accent : Palette.skin ? (ta.pressed ? Palette.surface-3 : Palette.surface-2) : (ta.pressed ? Palette.overlay : ta.has-hover ? Palette.surface-3.with-alpha(0.8) : Palette.glass);
     animate background { duration: 160ms; }
-    drop-shadow-blur: Palette.skin || ta.pressed ? 0px : 6px;
-    drop-shadow-offset-y: Palette.skin || ta.pressed ? 0px : 3px;
-    drop-shadow-color: #00000066;
-    if !Palette.skin && !Palette.gloss: Depth { radius: root.border-radius; pressed: ta.pressed; }
-    if Palette.gloss: Gloss { radius: root.border-radius; }
-    if Palette.skin: Bevel { sunken: ta.pressed || root.active; }
+    border-width: Palette.skin || root.active ? 0px : 1px;
+    border-color: Palette.hairline;
+    Gloss { visible: Palette.gloss; radius: root.border-radius; }
+    Bevel { visible: Palette.skin; sunken: ta.pressed || root.active; }
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
         alignment: center;
         Text {
             text: root.text;
-            color: root.active ? Palette.bg : Palette.text;
+            color: root.active ? Palette.on-accent : Palette.text;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: root.active ? 700 : 600;
             horizontal-alignment: center;
             vertical-alignment: center;
             overflow: elide;
@@ -195,14 +201,16 @@ export component PillButton inherits Rectangle {
     callback clicked();
     height: 40px;
     border-radius: 20px * Palette.round;
-    background: primary ? (ta.pressed ? Palette.accent.darker(20%) : Palette.accent) : (ta.pressed ? Palette.surface-3 : Palette.surface-2);
+    background: primary ? (ta.pressed ? Palette.accent.darker(20%) : ta.has-hover ? Palette.accent.brighter(8%) : Palette.accent) : Palette.skin ? (ta.pressed ? Palette.surface-3 : Palette.surface-2) : (ta.pressed ? Palette.overlay : ta.has-hover ? Palette.surface-3.with-alpha(0.8) : Palette.glass);
     animate background { duration: 120ms; }
-    drop-shadow-blur: Palette.skin || ta.pressed ? 0px : 6px;
-    drop-shadow-offset-y: Palette.skin || ta.pressed ? 0px : 3px;
-    drop-shadow-color: #00000066;
-    if !Palette.skin && !Palette.gloss: Depth { radius: root.border-radius; pressed: ta.pressed; }
-    if Palette.gloss: Gloss { radius: root.border-radius; }
-    if Palette.skin: Bevel { sunken: ta.pressed; }
+    border-width: Palette.skin || root.primary ? 0px : 1px;
+    border-color: Palette.hairline;
+    drop-shadow-blur: Palette.skin || ta.pressed || !root.primary ? 0px : 12px;
+    drop-shadow-offset-y: Palette.skin || ta.pressed || !root.primary ? 0px : 4px;
+    drop-shadow-color: Palette.accent.with-alpha(0.35);
+    Depth { visible: !Palette.skin && !Palette.gloss && root.primary; radius: root.border-radius; pressed: ta.pressed; }
+    Gloss { visible: Palette.gloss; radius: root.border-radius; }
+    Bevel { visible: Palette.skin; sunken: ta.pressed; }
     HorizontalLayout {
         padding-left: root.icon != "" ? 14px : 18px;
         padding-right: 18px;
@@ -281,7 +289,7 @@ export component Bar inherits Rectangle {
         height: Palette.skin ? 10px : ta.pressed ? 6px : 4px;
         border-radius: self.height / 2 * Palette.round;
         background: Palette.skin ? Palette.lcd : Palette.overlay;
-        if Palette.skin: Bevel { sunken: true; depth: 1px; }
+        Bevel { visible: Palette.skin; sunken: true; depth: 1px; }
     }
     Rectangle {
         x: 0;
@@ -298,7 +306,7 @@ export component Bar inherits Rectangle {
         border-radius: self.width / 2 * Palette.round;
         background: Palette.skin ? Palette.surface-3 : Palette.text;
         animate width { duration: 100ms; }
-        if Palette.skin: Bevel { sunken: ta.pressed; }
+        Bevel { visible: Palette.skin; sunken: ta.pressed; }
     }
     ta := TouchArea {
         pointer-event(event) => {
@@ -335,9 +343,9 @@ export component SearchField inherits Rectangle {
     horizontal-stretch: 1;
     height: 46px;
     border-radius: Palette.skin ? 0px : 23px * Palette.round;
-    background: Palette.surface-2;
-    border-width: input.has-focus || Palette.skin ? 1px : 0px;
-    border-color: input.has-focus ? Palette.accent : Palette.stroke;
+    background: Palette.skin ? Palette.surface-2 : Palette.glass-strong;
+    border-width: 1px;
+    border-color: input.has-focus ? Palette.accent : Palette.skin ? Palette.stroke : Palette.hairline;
     Icon {
         x: 14px;
         y: (parent.height - self.height) / 2;
@@ -345,7 +353,8 @@ export component SearchField inherits Rectangle {
         tint: input.has-focus ? Palette.text : Palette.muted;
         size: 20px;
     }
-    if input.text == "": Text {
+    Text {
+        visible: input.text == "";
         x: 44px;
         width: parent.width - root.tail;
         text: root.placeholder-text;
@@ -368,7 +377,8 @@ export component SearchField inherits Rectangle {
         edited => { root.edited(self.text); }
         accepted => { root.accepted(self.text); }
     }
-    if root.clearable && input.text != "": IconButton {
+    IconButton {
+        visible: root.clearable && input.text != "";
         x: parent.width - self.width - 4px;
         y: (parent.height - self.height) / 2;
         width: 40px;
@@ -404,7 +414,16 @@ export component ListRow inherits Rectangle {
     callback held();
     property <bool> hold-fired;
     height: 66px;
-    background: ta.pressed ? Palette.stroke : root.selected || (Palette.skin && root.highlighted) ? Palette.accent-soft : transparent;
+    // Hover, press and "now playing" fill, inset so it reads as a pill.
+    Rectangle {
+        x: Palette.skin ? 0px : 6px;
+        y: Palette.skin ? 0px : 2px;
+        width: parent.width - 2 * self.x;
+        height: parent.height - 2 * self.y;
+        border-radius: Palette.skin ? 0px : 12px * Palette.round;
+        background: ta.pressed ? Palette.overlay : root.selected || root.highlighted ? Palette.accent.with-alpha(Palette.skin ? 0.25 : 0.16) : ta.has-hover ? Palette.hover : transparent;
+        animate background { duration: 120ms; }
+    }
     ta := TouchArea {
         clicked => {
             if root.hold-fired {
@@ -441,7 +460,8 @@ export component ListRow inherits Rectangle {
                 icon: root.icon;
                 border-radius: 6px * Palette.round;
             }
-            if root.highlighted: Rectangle {
+            Rectangle {
+                visible: root.highlighted;
                 border-radius: 6px * Palette.round;
                 background: #00000088;
                 EqBars { active: root.animate-eq; }
@@ -452,7 +472,7 @@ export component ListRow inherits Rectangle {
             spacing: 3px;
             Text {
                 text: root.title;
-                color: root.highlighted ? Palette.accent.brighter(50%) : Palette.text;
+                color: root.highlighted ? Palette.accent-ink : Palette.text;
                 font-size: 15px;
                 font-weight: root.highlighted ? 700 : 500;
                 overflow: elide;
@@ -486,7 +506,8 @@ export component ListRow inherits Rectangle {
                 border-width: 2px;
                 border-color: root.selected ? Palette.accent : Palette.muted;
                 background: root.selected ? Palette.accent : transparent;
-                if root.selected: Path {
+                Path {
+                    visible: root.selected;
                     width: 16px;
                     height: 16px;
                     viewbox-width: 24;
@@ -538,7 +559,8 @@ export component Card inherits Rectangle {
         icon: root.icon;
         border-radius: root.round ? self.width / 2 : 10px;
     }
-    if root.show-more: IconButton {
+    IconButton {
+        visible: root.show-more;
         x: root.width - self.width - 4px;
         y: root.width - self.height - 4px;
         width: 36px;

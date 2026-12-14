@@ -18,6 +18,8 @@ mod wsz;
 
 #[cfg(all(test, not(target_os = "android")))]
 mod input_layout_tests;
+#[cfg(all(test, not(target_os = "android")))]
+mod shots;
 
 pub fn run_desktop() -> Result<(), slint::PlatformError> {
     app::run()
