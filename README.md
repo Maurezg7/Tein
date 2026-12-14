@@ -53,11 +53,11 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Reproductor
 - Interfaz adaptable: celulares chicos y grandes, tablets en vertical y horizontal
-- Fondo del reproductor con la portada desenfocada
+- Fondo del reproductor con la portada desenfocada, o con la obra del tema cuando la canción no tiene portada
 - Play / pausa, anterior / siguiente y barra de progreso
 - Aleatorio y repetir (todo / una); volumen con las teclas del teléfono y control en pantalla en PC y tablet
 - Temporizador de apagado: 15, 30 o 60 minutos
-- Mini reproductor: deslizá a los lados para cambiar de tema
+- Mini reproductor: deslizá a los lados para cambiar de canción
 - Accesos a cola y ecualizador desde el reproductor
 - Cola editable: reproducir a continuación, agregar, quitar
 - Segundo plano con controles en la notificación y la pantalla de bloqueo. En Android 10 o superior, expandí el control multimedia y arrastrá la barra para saltar a otro segundo (la presentación depende del teléfono).
@@ -66,17 +66,17 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 - **Ecualizador** de 10 bandas + preamp con gráfico en vivo, 10 presets (incluyendo Winamp Full), velocidad de reproducción, balance L/R y crossfade
 - **Visualizador real** conectado al audio (espectro FFT con picos que caen y osciloscopio al tocarlo), display LCD con `kbps`/`kHz`, `STEREO/MONO`, marquesina, tiempo restante y modo compacto Windowshade
 - **Letras sincronizadas** (`.lrc` o embebidas), orden y vista por carpetas, importar/exportar listas `.m3u` y **widget en pantalla de inicio** (Android)
-- **69 diseños en Ajustes** + **importación de skins `.wsz` de Winamp** (extrae paleta, LCD y colores del visualizador). En PC y notebooks tiene interfaz moderna con barra lateral, barra inferior de reproducción y panel lateral de Reproduciendo / Letras / Cola.
-  - Colores: Violeta, Océano, Esmeralda, Atardecer, Rosa y Negro puro
-  - Estilo Winamp: Winamp Clásico, Winamp Bento, Amp Matrix, Amp Neón, Amp Lava y Amp Hielo (bordes rectos y colores fosforescentes)
-  - Inspirados en skins del [Winamp Skin Museum](https://skins.webamp.org/): Amp Circuito, Amp Búnker, Amp 8-bit, Amp Terminal, Amp Infierno, Amp Glow, Amp Denim, Amp Biomecánico, Amp Refresco, Amp Aventura y Amp Acero
-  - Temáticos: Sega 16-bit, Windows XP, XP Luna, Retro 70s, Retro Synthwave, Dark Fantasy, Light Fantasy, Xenomorfo, Nostromo, Terror y Terror Niebla
-  - Superhéroes: Héroe Arácnido, Caballero Nocturno, Hombre de Acero, Armadura de Hierro, Titán Esmeralda, Capitán Escudo, Velocista y Amazona
+- **69 temas, cada uno con una obra de arte**: una de las 48 escenas vectoriales de fondo, pintada con la paleta del tema, y la tipografía de sus títulos, aplicadas a toda la interfaz (paneles de vidrio sobre el arte, campos de texto claros u oscuros según el tema). Se eligen en la **galería Temas**, agrupada por familias como un explorador de skins, con vista previa en vivo de cada tema y el botón **Sorpréndeme**. En PC y notebooks la interfaz tiene barra lateral, barra inferior de reproducción y panel de Reproduciendo / Letras / Cola.
+- **Skins `.wsz` de Winamp de verdad**: Tein dibuja la ventana principal clásica con los bitmaps de la skin (botones, números del tiempo, marquesina con su propia fuente, `kbps`/`kHz`, mono/estéreo, posición, volumen, balance, aleatorio/repetir, EQ/PL y barra de título) y toma su paleta, LCD y colores del visualizador para el resto de la app. Se importan y eligen en **Temas → Mis skins**, con la miniatura de cada una.
+  - Esenciales: Violeta, Océano, Esmeralda, Atardecer, Rosa y Negro puro
+  - Winamp: Winamp Clásico, Winamp Bento, Amp Matrix, Amp Neón, Amp Lava y Amp Hielo (bordes rectos y colores fosforescentes), y los inspirados en skins del [Winamp Skin Museum](https://skins.webamp.org/): Amp Circuito, Amp Búnker, Amp 8-bit, Amp Terminal, Amp Infierno, Amp Glow, Amp Denim, Amp Biomecánico, Amp Refresco, Amp Aventura y Amp Acero
   - Frutiger: Frutiger Aero, Frutiger Eco, Frutiger Aurora, Aero Oscuro y Frutiger Metro (degradados, botones con brillo de vidrio y un tema claro)
-  - Código y terror: Binario, Horror Cósmico, Abismo Antiguo e Infierno Marciano
-  - Juegos, consolas y animación: Fontanero 8-bit, Laberinto Arcade, Robot Azul, Erizo Veloz, Anillo Espacial, Subsuelo Pixel, Vice Neón, Familia Amarilla, Consola Azul 2000, Consola Verde, Cartucho 64, Marsupial Tropical y Supervivencia Gótica
-  - Series animadas: Reino Flotante (islas de aventura), Casete del Parque y Barrio de Papel (collage)
-  - Mundos de juego: Mundo de Bloques (tierra y pasto, inspirado en Minecraft) y Gruta de Cristal (cavernas y gemas, inspirado en Terraria). No se usan personajes ni logos de las franquicias.
+  - Retro: Sega 16-bit, Windows XP, XP Luna, Retro 70s, Retro Synthwave y Vice Neón
+  - Fantasía y terror: Dark Fantasy, Light Fantasy, Xenomorfo, Nostromo, Terror, Terror Niebla, Binario, Horror Cósmico, Abismo Antiguo e Infierno Marciano
+  - Héroes: Héroe Arácnido, Caballero Nocturno, Hombre de Acero, Armadura de Hierro, Titán Esmeralda, Capitán Escudo, Velocista y Amazona
+  - Juegos: Fontanero 8-bit, Laberinto Arcade, Robot Azul, Erizo Veloz, Anillo Espacial, Subsuelo Pixel, Consola Azul 2000, Consola Verde, Cartucho 64, Marsupial Tropical, Supervivencia Gótica, Mundo de Bloques (tierra y pasto, inspirado en Minecraft) y Gruta de Cristal (cavernas y gemas, inspirado en Terraria)
+  - Animación: Familia Amarilla, Reino Flotante (islas de aventura), Casete del Parque y Barrio de Papel (collage)
+  - Las obras son escenas originales: ningún tema usa personajes ni logos de las franquicias.
 
 </td>
 <td width="50%" valign="top">
@@ -118,6 +118,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
+- Las 48 escenas de fondo se dibujan con vectores, sin imágenes. Las 8 tipografías incluidas (VT323 y 7 de títulos en versiones reducidas) suman 272 KB
 - **Peso de descarga:** el APK firmado de **1.7.0 pesa 22,33 MB** (22.328.913 bytes; 21,29 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
@@ -231,6 +232,8 @@ También se puede compilar con Gradle: `cd android && ./gradlew assembleRelease`
 ```bash
 cargo run --bin tein-desktop
 cargo test --lib                       # tests offline
+TEIN_SHOTS=/tmp/capturas cargo test --lib shots -- --ignored --nocapture   # capturas sin dispositivo (opciones en src/shots.rs)
+python3 tools/art-paths.py             # regenera las formas de las obras (ui/art-paths.slint)
 TEIN_TEST_AUDIO=/ruta/a/ejemplo.m4a cargo test --lib -- --include-ignored --test-threads=1
 ```
 
@@ -251,7 +254,7 @@ Para generar paquetes y probar una instalación aislada, consultá la [guía de 
 
 [MIT](LICENSE)
 
-La fuente [VT323](ui/fonts/VT323-OFL.txt), usada en los displays de las skins, tiene licencia SIL Open Font License.
+Las fuentes tienen licencia SIL Open Font License: [VT323](ui/fonts/VT323-OFL.txt) (displays LCD), y para los títulos de los temas [Bangers](ui/fonts/Bangers-OFL.txt), [Cinzel](ui/fonts/Cinzel-OFL.txt), [Nunito](ui/fonts/Nunito-OFL.txt) y versiones reducidas de Orbitron ([Tein Orbit](ui/fonts/TeinOrbit-OFL.txt)), Press Start 2P ([Tein Pixel](ui/fonts/TeinPixel-OFL.txt)), Lilita One ([Tein Cartoon](ui/fonts/TeinCartoon-OFL.txt)) y Righteous ([Tein Groove](ui/fonts/TeinGroove-OFL.txt)), que llevan otro nombre porque la licencia reserva el original.
 
 <div align="center">
 <br>

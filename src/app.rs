@@ -4,8 +4,10 @@ use crate::library::{self, Track};
 use crate::online::{self, OnlineTrack};
 use crate::player::{self, Cmd, Event, PlayerHandle, Snapshot};
 use crate::store::{self, FAVORITES, Playlist};
-use crate::{AppWindow, DownloadItem, GroupItem, OnlineItem, Palette, State, Theme, TrackItem};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use crate::{
+    AppWindow, DownloadItem, GalleryRow, GroupItem, OnlineItem, Palette, State, Theme, TrackItem,
+};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::SyncSender;
@@ -146,8 +148,23 @@ struct Core {
     custom_art: std::collections::HashMap<String, Option<slint::Image>>,
     lyrics: Vec<crate::lyrics::LyricLine>,
     vis_peaks: [f32; crate::eq::SPEC_BARS],
+    /// Models behind the visualizers, updated in place every tick.
+    vis_levels: std::rc::Rc<VecModel<f32>>,
+    vis_peak_bars: std::rc::Rc<VecModel<f32>>,
+    vis_wave: std::rc::Rc<VecModel<f32>>,
     marquee_full: String,
     marquee_tick: u32,
+    /// Columns of the theme gallery, as its page last laid them out.
+    gallery_cols: i32,
+    /// Thumbnails of the imported skins by file, with the size and date they were made from.
+    wsz_previews: std::collections::HashMap<
+        std::path::PathBuf,
+        (u64, Option<std::time::SystemTime>, slint::Image),
+    >,
+    /// text.bmp of the active .wsz skin: the title, kbps and kHz are drawn with it.
+    wa_font: Option<image::RgbaImage>,
+    /// Bitrate and sample rate last drawn with `wa_font`.
+    wa_info: (String, String),
 }
 
 thread_local! {
@@ -244,13 +261,16 @@ pub fn run() -> Result<(), slint::PlatformError> {
         st.set_vis_mode(core.prefs.vis_mode);
         st.set_time_remaining(core.prefs.time_remaining);
         st.set_windowshade(core.prefs.windowshade);
-        st.set_spectrum(model(vec![0.0; crate::eq::SPEC_BARS]));
-        st.set_peaks(model(vec![0.0; crate::eq::SPEC_BARS]));
-        st.set_osc(model(vec![0.0; crate::eq::OSC_POINTS]));
+        core.vis_levels.set_vec(vec![0.0; crate::eq::SPEC_BARS]);
+        core.vis_peak_bars.set_vec(vec![0.0; crate::eq::SPEC_BARS]);
+        core.vis_wave.set_vec(vec![0.0; crate::eq::OSC_POINTS]);
+        st.set_spectrum(ModelRc::from(core.vis_levels.clone()));
+        st.set_peaks(ModelRc::from(core.vis_peak_bars.clone()));
+        st.set_osc(ModelRc::from(core.vis_wave.clone()));
         ui.global::<Palette>().set_theme(core.prefs.theme);
         if let Some(wsz_path) = core.prefs.wsz_skin.clone() {
             if let Ok(skin) = crate::wsz::load_skin(std::path::Path::new(&wsz_path)) {
-                apply_wsz_skin(ui, &skin);
+                apply_wsz_skin(ui, core, &skin);
             }
         }
         refresh_wsz_list(ui, core);
@@ -707,15 +727,45 @@ fn bind(ui: &AppWindow) {
             }
         })
     });
-    st.on_set_theme(|i| {
+    st.on_set_theme(|i| with(|ui, core| apply_theme(ui, core, i)));
+    st.on_surprise_theme(|| {
         with(|ui, core| {
-            clear_wsz_skin(ui);
-            ui.global::<Palette>().set_theme(i);
-            core.prefs.theme = i;
-            core.prefs.wsz_skin = None;
-            store::save_prefs(&core.prefs);
-            refresh_wsz_list(ui, core);
-            refresh_now_art(ui, core);
+            // Another theme of the family on show in the gallery, or of any family.
+            let themes: Vec<Theme> = ui.global::<Palette>().get_themes().iter().collect();
+            let family = ui.global::<State>().get_gallery_family();
+            let current = if core.prefs.wsz_skin.is_some() {
+                -1
+            } else {
+                core.prefs.theme
+            };
+            let pick = |same_family: bool| -> Vec<i32> {
+                (0..themes.len() as i32)
+                    .filter(|&i| i != current)
+                    .filter(|&i| !same_family || themes[i as usize].family == family)
+                    .collect()
+            };
+            let mut choices = pick(true);
+            if choices.is_empty() {
+                choices = pick(false);
+            }
+            if !choices.is_empty() {
+                let i = choices[fastrand::usize(..choices.len())];
+                apply_theme(ui, core, i);
+            }
+        })
+    });
+    st.on_gallery_filter(|family| {
+        with(|ui, core| {
+            ui.global::<State>().set_gallery_family(family);
+            show_gallery(ui, core);
+        })
+    });
+    st.on_gallery_layout(|cols| {
+        with(|ui, core| {
+            if core.gallery_cols != cols {
+                core.gallery_cols = cols;
+                show_gallery(ui, core);
+            }
         })
     });
     st.on_import_wsz(|| {
@@ -740,7 +790,7 @@ fn bind(ui: &AppWindow) {
             };
             match crate::wsz::load_skin(&path) {
                 Ok(skin) => {
-                    apply_wsz_skin(ui, &skin);
+                    apply_wsz_skin(ui, core, &skin);
                     core.prefs.wsz_skin = Some(path.to_string_lossy().into_owned());
                     store::save_prefs(&core.prefs);
                     refresh_wsz_list(ui, core);
@@ -766,7 +816,7 @@ fn bind(ui: &AppWindow) {
                     .is_some_and(|p| std::path::Path::new(p) == path);
                 let _ = std::fs::remove_file(&path);
                 if was_active {
-                    clear_wsz_skin(ui);
+                    clear_wsz_skin(ui, core);
                     core.prefs.wsz_skin = None;
                     store::save_prefs(&core.prefs);
                 }
@@ -1763,7 +1813,7 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
             match effective {
                 FilePickKind::Wsz => match crate::wsz::import_skin(p) {
                     Ok(skin) => {
-                        apply_wsz_skin(ui, &skin);
+                        apply_wsz_skin(ui, core, &skin);
                         core.prefs.wsz_skin = Some(skin.path.to_string_lossy().into_owned());
                         store::save_prefs(&core.prefs);
                         refresh_wsz_list(ui, core);
@@ -1862,6 +1912,7 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                 .into(),
             );
             st.set_stereo(snap.channels != 1);
+            draw_wa_info(ui, core);
             if changed_track {
                 if let Some(t) = &snap.current {
                     core.marquee_full = format!(
@@ -1871,7 +1922,7 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                         online::format_duration(t.duration_secs)
                     );
                     core.marquee_tick = 0;
-                    st.set_marquee_text(core.marquee_full.clone().into());
+                    set_marquee(ui, core, &core.marquee_full);
                     core.lyrics = crate::lyrics::load_for_track(&t.path);
                     st.set_lyrics(model(
                         core.lyrics
@@ -1882,7 +1933,7 @@ fn on_player(ui: &AppWindow, core: &mut Core, event: Event) {
                     st.set_lyric_active(-1);
                 } else {
                     core.marquee_full.clear();
-                    st.set_marquee_text("".into());
+                    set_marquee(ui, core, "");
                     core.lyrics.clear();
                     st.set_lyrics(model(Vec::<SharedString>::new()));
                     st.set_lyric_active(-1);
@@ -2077,7 +2128,19 @@ fn rgb_color(c: [u8; 3]) -> slint::Color {
     slint::Color::from_rgb_u8(c[0], c[1], c[2])
 }
 
-fn apply_wsz_skin(ui: &AppWindow, skin: &crate::wsz::WszSkin) {
+/// Switches to one of the built-in themes, leaving any .wsz skin.
+fn apply_theme(ui: &AppWindow, core: &mut Core, i: i32) {
+    clear_wsz_skin(ui, core);
+    ui.global::<Palette>().set_theme(i);
+    core.prefs.theme = i;
+    core.prefs.wsz_skin = None;
+    store::save_prefs(&core.prefs);
+    refresh_wsz_list(ui, core);
+    refresh_now_art(ui, core);
+}
+
+fn apply_wsz_skin(ui: &AppWindow, core: &mut Core, skin: &crate::wsz::WszSkin) {
+    apply_wsz_sprites(ui, core, Some(&skin.sprites));
     let pal = ui.global::<Palette>();
     pal.set_custom_theme(Theme {
         name: skin.name.clone().into(),
@@ -2094,6 +2157,11 @@ fn apply_wsz_skin(ui: &AppWindow, skin: &crate::wsz::WszSkin) {
         gloss: false,
         light: false,
         skin: true,
+        // "Mis skins" in the gallery, drawn on the LCD deck with the skin's display font.
+        family: 8,
+        art: 6,
+        glow: rgb_color(skin.lcd_text),
+        font: 1,
     });
     pal.set_custom_lcd(rgb_color(skin.lcd_bg));
     pal.set_custom_lcd_text(rgb_color(skin.lcd_text));
@@ -2105,7 +2173,8 @@ fn apply_wsz_skin(ui: &AppWindow, skin: &crate::wsz::WszSkin) {
     pal.set_custom_skin(true);
 }
 
-fn clear_wsz_skin(ui: &AppWindow) {
+fn clear_wsz_skin(ui: &AppWindow, core: &mut Core) {
+    apply_wsz_sprites(ui, core, None);
     let pal = ui.global::<Palette>();
     pal.set_custom_skin(false);
     pal.set_vis_peak(slint::Color::from_rgb_u8(235, 235, 235));
@@ -2115,7 +2184,112 @@ fn clear_wsz_skin(ui: &AppWindow) {
     pal.set_vis_osc(slint::Color::from_rgb_u8(0, 240, 120));
 }
 
-fn refresh_wsz_list(ui: &AppWindow, core: &Core) {
+fn rgba_image(img: &image::RgbaImage) -> slint::Image {
+    slint::Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(
+        img.as_raw(),
+        img.width(),
+        img.height(),
+    ))
+}
+
+/// Hands the bitmaps of a .wsz skin to its Winamp main window. Without a complete set
+/// (or with `None`) the player keeps its vector LCD deck.
+fn apply_wsz_sprites(ui: &AppWindow, core: &mut Core, sprites: Option<&crate::wsz::Sprites>) {
+    let sprites = sprites.filter(|s| s.complete());
+    let image = |pick: fn(&crate::wsz::Sprites) -> Option<&image::RgbaImage>| {
+        sprites
+            .and_then(pick)
+            .map(rgba_image)
+            .unwrap_or_default()
+    };
+    let st = ui.global::<State>();
+    st.set_wa_main(image(|s| s.main.as_ref()));
+    st.set_wa_cbuttons(image(|s| s.cbuttons.as_ref()));
+    st.set_wa_numbers(image(|s| s.numbers.as_ref()));
+    st.set_wa_nums_ex(sprites.is_some_and(|s| s.nums_ex));
+    st.set_wa_posbar(image(|s| s.posbar.as_ref()));
+    st.set_wa_volume(image(|s| s.volume.as_ref()));
+    st.set_wa_balance(image(|s| s.balance.as_ref()));
+    st.set_wa_shufrep(image(|s| s.shufrep.as_ref()));
+    st.set_wa_monoster(image(|s| s.monoster.as_ref()));
+    st.set_wa_playpaus(image(|s| s.playpaus.as_ref()));
+    st.set_wa_titlebar(image(|s| s.titlebar.as_ref()));
+    core.wa_font = sprites.and_then(|s| s.text.clone());
+    core.wa_info = Default::default();
+    if core.wa_font.is_some() {
+        let text = st.get_marquee_text();
+        set_marquee(ui, core, &text);
+        draw_wa_info(ui, core);
+    } else {
+        st.set_wa_marquee(Default::default());
+        st.set_wa_kbps(Default::default());
+        st.set_wa_khz(Default::default());
+    }
+    st.set_wa_ready(sprites.is_some());
+}
+
+/// Shows the scrolling title, also drawn with the skin font when a .wsz skin is active.
+fn set_marquee(ui: &AppWindow, core: &Core, text: &str) {
+    let st = ui.global::<State>();
+    if let Some(font) = &core.wa_font {
+        st.set_wa_marquee(rgba_image(&crate::wsz::render_text(font, text, 154)));
+    }
+    st.set_marquee_text(text.into());
+}
+
+/// Draws kbps and kHz with the skin font, right-aligned like Winamp, when they change.
+fn draw_wa_info(ui: &AppWindow, core: &mut Core) {
+    let st = ui.global::<State>();
+    let info = (
+        st.get_bitrate_text().to_string(),
+        st.get_khz_text().to_string(),
+    );
+    if core.wa_info == info {
+        return;
+    }
+    let Some(font) = &core.wa_font else {
+        return;
+    };
+    let digits = |text: &str, width: usize| {
+        let d: String = text
+            .chars()
+            .filter(char::is_ascii_digit)
+            .take(width)
+            .collect();
+        format!("{d:>width$}")
+    };
+    st.set_wa_kbps(rgba_image(&crate::wsz::render_text(
+        font,
+        &digits(&info.0, 3),
+        15,
+    )));
+    st.set_wa_khz(rgba_image(&crate::wsz::render_text(
+        font,
+        &digits(&info.1, 2),
+        10,
+    )));
+    core.wa_info = info;
+}
+
+/// Thumbnail of a skin, decoded once per version of its file.
+fn wsz_preview(core: &mut Core, path: &std::path::Path) -> slint::Image {
+    let meta = std::fs::metadata(path).ok();
+    let len = meta.as_ref().map_or(0, |m| m.len());
+    let modified = meta.and_then(|m| m.modified().ok());
+    if let Some((l, m, img)) = core.wsz_previews.get(path) {
+        if *l == len && *m == modified {
+            return img.clone();
+        }
+    }
+    let img = crate::wsz::preview(path)
+        .map(|i| rgba_image(&i))
+        .unwrap_or_default();
+    core.wsz_previews
+        .insert(path.to_path_buf(), (len, modified, img.clone()));
+    img
+}
+
+fn refresh_wsz_list(ui: &AppWindow, core: &mut Core) {
     let active = core
         .prefs
         .wsz_skin
@@ -2124,17 +2298,109 @@ fn refresh_wsz_list(ui: &AppWindow, core: &Core) {
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_string();
-    let names: Vec<SharedString> = crate::wsz::list_skins()
-        .into_iter()
-        .filter_map(|p| {
-            p.file_stem()
-                .and_then(|s| s.to_str())
-                .map(SharedString::from)
-        })
-        .collect();
+    let paths = crate::wsz::list_skins();
+    let mut names = Vec::new();
+    let mut previews = Vec::new();
+    for path in &paths {
+        let Some(name) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        names.push(SharedString::from(name));
+        previews.push(wsz_preview(core, path));
+    }
+    core.wsz_previews.retain(|p, _| paths.contains(p));
     let st = ui.global::<State>();
     st.set_wsz_skins(model(names));
+    st.set_wsz_previews(model(previews));
     st.set_active_wsz(active.into());
+    show_gallery(ui, core);
+}
+
+/// Applies a .wsz skin (or the built-in themes with `None`) without the rest of the app,
+/// for the screenshot harness.
+#[cfg(test)]
+pub(crate) fn apply_wsz_for_shots(ui: &AppWindow, skin: Option<&crate::wsz::WszSkin>) {
+    let mut core = Core::default();
+    match skin {
+        Some(skin) => apply_wsz_skin(ui, &mut core, skin),
+        None => clear_wsz_skin(ui, &mut core),
+    }
+}
+
+/// Lays the theme gallery out for `cols` columns, for the screenshot harness.
+#[cfg(test)]
+pub(crate) fn gallery_for_shots(ui: &AppWindow, cols: i32) {
+    let core = Core {
+        gallery_cols: cols,
+        ..Default::default()
+    };
+    show_gallery(ui, &core);
+}
+
+/// Lays the theme gallery out: the current theme on top, then each family with a header
+/// and rows of `core.gallery_cols` cards. "Mis skins" (the last family) lists the .wsz
+/// skins after an import tile.
+fn show_gallery(ui: &AppWindow, core: &Core) {
+    let st = ui.global::<State>();
+    let pal = ui.global::<Palette>();
+    let families: Vec<SharedString> = pal.get_families().iter().collect();
+    let skins_family = families.len().saturating_sub(1);
+    let mut by_family: Vec<Vec<i32>> = vec![Vec::new(); families.len()];
+    let mut themes = 0;
+    for (i, theme) in pal.get_themes().iter().enumerate() {
+        themes += 1;
+        if let Some(list) = by_family.get_mut(theme.family as usize) {
+            list.push(i as i32);
+        }
+    }
+    let skins = st.get_wsz_skins().row_count() as i32;
+    if let Some(list) = by_family.get_mut(skins_family) {
+        *list = std::iter::once(-1).chain(0..skins).collect();
+    }
+    let mut counts: Vec<i32> = by_family.iter().map(|l| l.len() as i32).collect();
+    if let Some(c) = counts.get_mut(skins_family) {
+        *c = skins;
+    }
+    counts.push(themes + skins);
+
+    let cols = core.gallery_cols.max(1) as usize;
+    let shown = st.get_gallery_family();
+    let mut rows = vec![GalleryRow {
+        kind: 3,
+        ..Default::default()
+    }];
+    for (f, items) in by_family.iter().enumerate() {
+        if (shown >= 0 && shown as usize != f) || items.is_empty() {
+            continue;
+        }
+        rows.push(GalleryRow {
+            kind: 0,
+            title: families[f].clone(),
+            count: counts[f],
+            items: Default::default(),
+        });
+        let kind = if f == skins_family { 2 } else { 1 };
+        rows.extend(items.chunks(cols).map(|chunk| GalleryRow {
+            kind,
+            items: model(chunk.to_vec()),
+            ..Default::default()
+        }));
+    }
+    st.set_family_counts(model(counts));
+    st.set_gallery_rows(model(rows));
+}
+
+/// Writes new visualizer values in place: only the bars that moved are redrawn.
+fn update_bars(bars: &VecModel<f32>, values: &[f32]) {
+    if bars.row_count() != values.len() {
+        bars.set_vec(values.to_vec());
+        return;
+    }
+    for (i, &v) in values.iter().enumerate() {
+        if bars.row_data(i).is_none_or(|old| (old - v).abs() > 0.002) {
+            bars.set_row_data(i, v);
+        }
+    }
 }
 
 fn update_vis_tick(ui: &AppWindow, core: &mut Core) {
@@ -2158,15 +2424,15 @@ fn update_vis_tick(ui: &AppWindow, core: &mut Core) {
         }
     }
     if playing || any_peak || had_peak {
-        st.set_spectrum(model(raw.to_vec()));
-        st.set_peaks(model(core.vis_peaks.to_vec()));
+        update_bars(&core.vis_levels, &raw);
+        update_bars(&core.vis_peak_bars, &core.vis_peaks);
         if st.get_vis_mode() == 1 {
             let osc = if playing {
                 crate::eq::oscilloscope()
             } else {
                 [0.0; crate::eq::OSC_POINTS]
             };
-            st.set_osc(model(osc.to_vec()));
+            update_bars(&core.vis_wave, &osc);
         }
     }
     if playing && !core.marquee_full.is_empty() {
@@ -2180,7 +2446,7 @@ fn update_vis_tick(ui: &AppWindow, core: &mut Core) {
                 for i in 0..n {
                     rotated.push(chars[(shift + i) % n]);
                 }
-                st.set_marquee_text(rotated.into());
+                set_marquee(ui, core, &rotated);
             }
         }
     }

@@ -1,4 +1,5 @@
-//! Winamp `.wsz` skin archive reader (ZIP with `pledit.txt`, `viscolor.txt`, `main.bmp`).
+//! Winamp `.wsz` skin archive reader: colours from `pledit.txt`, `viscolor.txt` and
+//! `main.bmp`, plus the bitmaps that draw the classic main window.
 
 use flate2::read::DeflateDecoder;
 use std::collections::HashMap;
@@ -25,6 +26,149 @@ pub struct WszSkin {
     pub vis_mid: [u8; 3],
     pub vis_low: [u8; 3],
     pub osc: [u8; 3],
+    pub sprites: Sprites,
+}
+
+/// Bitmaps of the classic main window, decoded to RGBA. A missing one stays `None`.
+#[derive(Clone, Debug, Default)]
+pub struct Sprites {
+    pub main: Option<image::RgbaImage>,
+    pub cbuttons: Option<image::RgbaImage>,
+    pub numbers: Option<image::RgbaImage>,
+    /// `numbers` came from `nums_ex.bmp`, which has its own minus sign.
+    pub nums_ex: bool,
+    pub text: Option<image::RgbaImage>,
+    pub posbar: Option<image::RgbaImage>,
+    pub volume: Option<image::RgbaImage>,
+    pub balance: Option<image::RgbaImage>,
+    pub shufrep: Option<image::RgbaImage>,
+    pub monoster: Option<image::RgbaImage>,
+    pub playpaus: Option<image::RgbaImage>,
+    pub titlebar: Option<image::RgbaImage>,
+}
+
+impl Sprites {
+    /// The main window can be drawn from these bitmaps; the optional ones only hide their part.
+    pub fn complete(&self) -> bool {
+        self.main.is_some()
+            && self.cbuttons.is_some()
+            && self.numbers.is_some()
+            && self.text.is_some()
+            && self.posbar.is_some()
+    }
+}
+
+/// Files read from an archive: the colour tables and the bitmaps of the main window.
+const SKIN_FILES: [&str; 14] = [
+    "pledit.txt",
+    "viscolor.txt",
+    "main.bmp",
+    "cbuttons.bmp",
+    "numbers.bmp",
+    "nums_ex.bmp",
+    "text.bmp",
+    "posbar.bmp",
+    "volume.bmp",
+    "balance.bmp",
+    "shufrep.bmp",
+    "monoster.bmp",
+    "playpaus.bmp",
+    "titlebar.bmp",
+];
+
+/// Skin bitmaps are a few hundred pixels wide; anything larger is not a skin.
+const MAX_BITMAP_SIDE: u32 = 2048;
+
+fn decode_bitmap(bytes: &[u8]) -> Option<image::RgbaImage> {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_BITMAP_SIDE);
+    limits.max_image_height = Some(MAX_BITMAP_SIDE);
+    reader.limits(limits);
+    Some(reader.decode().ok()?.into_rgba8())
+}
+
+/// The skin's main window (`main.bmp`), for the gallery.
+pub fn preview(path: &Path) -> Option<image::RgbaImage> {
+    if std::fs::metadata(path).ok()?.len() > MAX_WSZ_FILE_BYTES {
+        return None;
+    }
+    let bytes = std::fs::read(path).ok()?;
+    let entries = read_zip_entries(&bytes, &["main.bmp"]).ok()?;
+    let main = decode_bitmap(find_entry(&entries, "main.bmp")?)?;
+    let (w, h) = main.dimensions();
+    Some(image::imageops::crop_imm(&main, 0, 0, w.min(275), h.min(116)).to_image())
+}
+
+/// Cell of a character in `text.bmp` (row, column of 5×6 glyphs), as Winamp lays it out.
+fn glyph(c: char) -> (u32, u32) {
+    let c = match c.to_lowercase().next().unwrap_or(' ') {
+        'á' | 'à' | 'â' | 'ã' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'õ' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ñ' => 'n',
+        'ç' => 'c',
+        '—' | '–' => '-',
+        '<' | '{' => '[',
+        '>' | '}' => ']',
+        other => other,
+    };
+    match c {
+        'a'..='z' => (0, c as u32 - 'a' as u32),
+        '"' => (0, 26),
+        '@' => (0, 27),
+        '0'..='9' => (1, c as u32 - '0' as u32),
+        '…' => (1, 10),
+        '.' => (1, 11),
+        ':' => (1, 12),
+        '(' => (1, 13),
+        ')' => (1, 14),
+        '-' => (1, 15),
+        '\'' => (1, 16),
+        '!' => (1, 17),
+        '_' => (1, 18),
+        '+' => (1, 19),
+        '\\' => (1, 20),
+        '/' => (1, 21),
+        '[' => (1, 22),
+        ']' => (1, 23),
+        '^' => (1, 24),
+        '&' => (1, 25),
+        '%' => (1, 26),
+        ',' => (1, 27),
+        '=' => (1, 28),
+        '$' => (1, 29),
+        '#' => (1, 30),
+        'å' => (2, 0),
+        'ö' => (2, 1),
+        'ä' => (2, 2),
+        '?' => (2, 3),
+        '*' => (2, 4),
+        _ => (0, 30),
+    }
+}
+
+/// Draws `text` with the skin font of `text.bmp` into a strip `width` pixels wide,
+/// padded with spaces like the Winamp display.
+pub fn render_text(font: &image::RgbaImage, text: &str, width: u32) -> image::RgbaImage {
+    let mut out = image::RgbaImage::new(width.max(1), 6);
+    let mut chars = text.chars();
+    for slot in 0..width.div_ceil(5) {
+        let (row, col) = glyph(chars.next().unwrap_or(' '));
+        for y in 0..6 {
+            for x in 0..5 {
+                let (sx, sy, dx) = (col * 5 + x, row * 6 + y, slot * 5 + x);
+                if dx < width && sx < font.width() && sy < font.height() {
+                    out.put_pixel(dx, y, *font.get_pixel(sx, sy));
+                }
+            }
+        }
+    }
+    out
 }
 
 pub fn skins_dir() -> PathBuf {
@@ -106,10 +250,33 @@ pub fn load_skin(path: &Path) -> Result<WszSkin, String> {
 }
 
 pub fn parse_wsz(bytes: &[u8], name: &str) -> Result<WszSkin, String> {
-    let entries = read_zip_entries(bytes)?;
+    let entries = read_zip_entries(bytes, &SKIN_FILES)?;
     if entries.is_empty() {
         return Err("El archivo .wsz está vacío o no es un ZIP válido".into());
     }
+    let bitmap = |file: &str| find_entry(&entries, file).and_then(decode_bitmap);
+    let mut sprites = Sprites {
+        main: bitmap("main.bmp"),
+        cbuttons: bitmap("cbuttons.bmp"),
+        text: bitmap("text.bmp"),
+        posbar: bitmap("posbar.bmp"),
+        volume: bitmap("volume.bmp"),
+        shufrep: bitmap("shufrep.bmp"),
+        monoster: bitmap("monoster.bmp"),
+        playpaus: bitmap("playpaus.bmp"),
+        titlebar: bitmap("titlebar.bmp"),
+        ..Sprites::default()
+    };
+    // Winamp 2.9 prefers nums_ex.bmp, and draws the balance with volume.bmp when a skin
+    // has no balance.bmp.
+    match bitmap("nums_ex.bmp") {
+        Some(ex) => {
+            sprites.numbers = Some(ex);
+            sprites.nums_ex = true;
+        }
+        None => sprites.numbers = bitmap("numbers.bmp"),
+    }
+    sprites.balance = bitmap("balance.bmp").or_else(|| sprites.volume.clone());
 
     // Defaults modeled on classic Winamp 2.x.
     let mut bg = [28, 28, 42];
@@ -129,23 +296,22 @@ pub fn parse_wsz(bytes: &[u8], name: &str) -> Result<WszSkin, String> {
     let mut osc = [0, 240, 120];
 
     // 1) Sample chassis colors from main.bmp if present.
-    if let Some(main_bmp) = find_entry(&entries, "main.bmp") {
-        if let Ok(img) = image::load_from_memory(main_bmp) {
-            let rgb = img.to_rgb8();
-            let (w, h) = rgb.dimensions();
-            if w >= 64 && h >= 48 {
-                let avg = sample_region(&rgb, 4, 16, w.min(275) - 8, h.min(116) - 20);
-                let top = sample_region(&rgb, 4, 2, w.min(275) - 8, 12);
-                bg = darken(avg, 0.78);
-                bg2 = darken(avg, 0.55);
-                surface = avg;
-                surface2 = lighten(top, 0.14);
-                surface3 = lighten(top, 0.28);
-            }
+    if let Some(main) = &sprites.main {
+        let rgb = image::DynamicImage::ImageRgba8(main.clone()).into_rgb8();
+        let (w, h) = rgb.dimensions();
+        if w >= 64 && h >= 48 {
+            let avg = sample_region(&rgb, 4, 16, w.min(275) - 8, h.min(116) - 20);
+            let top = sample_region(&rgb, 4, 2, w.min(275) - 8, 12);
+            bg = darken(avg, 0.78);
+            bg2 = darken(avg, 0.55);
+            surface = avg;
+            surface2 = lighten(top, 0.14);
+            surface3 = lighten(top, 0.28);
         }
     }
 
     // 2) Override playlist/text/accent from pledit.txt if present.
+    let mut playlist_text = None;
     if let Some(pledit) = find_entry(&entries, "pledit.txt") {
         let s = String::from_utf8_lossy(pledit);
         for line in s.lines() {
@@ -161,9 +327,11 @@ pub fn parse_wsz(bytes: &[u8], name: &str) -> Result<WszSkin, String> {
                         "normal" => {
                             text = c;
                             muted = blend(c, bg, 0.35);
+                            playlist_text = Some(c);
                         }
                         "current" => accent = c,
-                        "selectedbg" => surface2 = c,
+                        // SelectedBG only marks playlist rows: button faces keep the
+                        // colours of the bitmaps.
                         _ => {}
                     }
                 }
@@ -196,6 +364,22 @@ pub fn parse_wsz(bytes: &[u8], name: &str) -> Result<WszSkin, String> {
         }
     }
 
+    // The LCD writes in the playlist colour, which skins choose to read on a dark
+    // background; the bottom of the spectrum (the fallback) is often black.
+    if let Some(c) = playlist_text {
+        lcd_text = c;
+    }
+    if luma(lcd_text).abs_diff(luma(lcd_bg)) < 90 {
+        lcd_text = if luma(lcd_bg) > 128 {
+            [16, 16, 16]
+        } else {
+            [vis_low, vis_mid, vis_top, text, [0, 240, 0]]
+                .into_iter()
+                .find(|&c| luma(c) >= luma(lcd_bg) + 90)
+                .unwrap_or([0, 240, 0])
+        };
+    }
+
     // Ensure readable text contrast on dark/light backgrounds.
     let on_accent = if luma(accent) > 140 {
         [16, 16, 20]
@@ -222,6 +406,7 @@ pub fn parse_wsz(bytes: &[u8], name: &str) -> Result<WszSkin, String> {
         vis_mid,
         vis_low,
         osc,
+        sprites,
     })
 }
 
@@ -304,8 +489,9 @@ fn parse_rgb_line(line: &str) -> Option<[u8; 3]> {
     Some([r, g, b])
 }
 
-/// Minimal ZIP central-directory reader supporting Store (0) and Deflate (8).
-fn read_zip_entries(data: &[u8]) -> Result<HashMap<String, Vec<u8>>, String> {
+/// Minimal ZIP central-directory reader supporting Store (0) and Deflate (8). Only the
+/// entries named in `wanted` (in any folder, any letter case) are decoded.
+fn read_zip_entries(data: &[u8], wanted: &[&str]) -> Result<HashMap<String, Vec<u8>>, String> {
     const EOCD_SIG: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
     const CD_SIG: [u8; 4] = [0x50, 0x4b, 0x01, 0x02];
     const LFH_SIG: [u8; 4] = [0x50, 0x4b, 0x03, 0x04];
@@ -366,11 +552,8 @@ fn read_zip_entries(data: &[u8]) -> Result<HashMap<String, Vec<u8>>, String> {
         pos = next_pos;
 
         // Only decode the files we need, capped at 8 MB each.
-        let lower = name.to_ascii_lowercase();
-        if !(lower.ends_with("pledit.txt")
-            || lower.ends_with("viscolor.txt")
-            || lower.ends_with("main.bmp"))
-        {
+        let base = name.rsplit(['/', '\\']).next().unwrap_or(&name);
+        if !wanted.iter().any(|w| base.eq_ignore_ascii_case(w)) {
             continue;
         }
         if lfh_offset
@@ -492,6 +675,88 @@ mod tests {
         assert_eq!(skin.accent, [0xff, 0xcc, 0x00]);
         assert_eq!(skin.lcd_bg, [0, 200, 50]);
         assert_eq!(skin.vis_peak, [230, 85, 50]);
+    }
+
+    fn bmp(w: u32, h: u32, color: [u8; 3]) -> Vec<u8> {
+        let img = image::RgbImage::from_pixel(w, h, image::Rgb(color));
+        let mut out = std::io::Cursor::new(Vec::new());
+        img.write_to(&mut out, image::ImageFormat::Bmp).unwrap();
+        out.into_inner()
+    }
+
+    #[test]
+    fn decodes_main_window_bitmaps_with_winamp_fallbacks() {
+        let main = bmp(275, 116, [40, 40, 60]);
+        let small = bmp(160, 40, [200, 10, 10]);
+        let volume = bmp(68, 433, [10, 200, 10]);
+        let zip = build_store_zip(&[
+            ("Skin/MAIN.BMP", &main),
+            ("Skin/cbuttons.bmp", &small),
+            ("Skin/nums_ex.bmp", &small),
+            ("Skin/numbers.bmp", &bmp(99, 13, [1, 2, 3])),
+            ("Skin/Text.bmp", &small),
+            ("Skin/posbar.bmp", &small),
+            ("Skin/volume.bmp", &volume),
+        ]);
+        let skin = parse_wsz(&zip, "Prueba").unwrap();
+        let sprites = &skin.sprites;
+        assert!(sprites.complete());
+        assert!(sprites.nums_ex);
+        assert_eq!(sprites.numbers.as_ref().unwrap().width(), 160);
+        // No balance.bmp: Winamp draws the balance with volume.bmp.
+        assert_eq!(sprites.balance.as_ref().unwrap().dimensions(), (68, 433));
+        assert!(sprites.titlebar.is_none());
+        assert_eq!(skin.surface, [40, 40, 60]);
+    }
+
+    #[test]
+    fn lcd_text_stays_readable_on_the_lcd() {
+        // XMMS-Turquoise style: the bottom spectrum colour is as black as the LCD.
+        let mut vis = String::new();
+        for i in 0..24 {
+            vis.push_str(if i == 2 { "10,164,151\n" } else { "0,0,0\n" });
+        }
+        let zip = build_store_zip(&[("viscolor.txt", vis.as_bytes())]);
+        let skin = parse_wsz(&zip, "Oscura").unwrap();
+        assert!(luma(skin.lcd_text) >= luma(skin.lcd_bg) + 90);
+        // With a playlist colour the LCD uses it, like the playlist text.
+        let zip = build_store_zip(&[
+            ("viscolor.txt", vis.as_bytes()),
+            ("pledit.txt", b"[Text]\nNormal=#20FFF4\n"),
+        ]);
+        assert_eq!(parse_wsz(&zip, "Turquesa").unwrap().lcd_text, [0x20, 0xff, 0xf4]);
+    }
+
+    #[test]
+    fn skins_without_bitmaps_keep_the_vector_deck() {
+        let zip = build_store_zip(&[("pledit.txt", b"[Text]\nNormal=#00FF00\n")]);
+        let skin = parse_wsz(&zip, "Solo colores").unwrap();
+        assert!(!skin.sprites.complete());
+    }
+
+    #[test]
+    fn oversized_bitmaps_are_rejected() {
+        assert!(decode_bitmap(&bmp(4000, 2, [0, 0, 0])).is_none());
+        assert!(decode_bitmap(&bmp(8, 8, [0, 0, 0])).is_some());
+    }
+
+    #[test]
+    fn text_uses_the_winamp_font_layout() {
+        assert_eq!(glyph('A'), (0, 0));
+        assert_eq!(glyph('z'), (0, 25));
+        assert_eq!(glyph('7'), (1, 7));
+        assert_eq!(glyph(':'), (1, 12));
+        assert_eq!(glyph('ñ'), glyph('n'));
+        assert_eq!(glyph('É'), glyph('e'));
+        assert_eq!(glyph('—'), glyph('-'));
+        assert_eq!(glyph('Ö'), (2, 1));
+        assert_eq!(glyph('漢'), (0, 30));
+        // Glyph "B" (row 0, column 1) lands in the first slot of the strip.
+        let mut font = image::RgbaImage::new(155, 18);
+        font.put_pixel(5, 0, image::Rgba([9, 9, 9, 255]));
+        let strip = render_text(&font, "b", 12);
+        assert_eq!(strip.dimensions(), (12, 6));
+        assert_eq!(strip.get_pixel(0, 0).0, [9, 9, 9, 255]);
     }
 
     #[test]
