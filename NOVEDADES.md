@@ -11,3 +11,9 @@ Cada versión tiene su sección `## <versión>`. El workflow **Publicar versión
 - **Skins `.wsz` de Winamp de verdad:** Tein dibuja la ventana clásica con los bitmaps de la skin (botones, números del tiempo, marquesina, volumen y balance) y el resto de la app toma sus colores.
 - **Ícono nuevo:** una nube sobre la nota. En Android 13 o superior también se adapta a los íconos temáticos.
 - **Arreglo:** si falla la salida de sonido, Tein ya no repite el mismo error sin parar en su registro.
+
+## 1.7.1
+
+- Versión de mantenimiento con correcciones menores
+- Optimizaciones de rendimiento en el ecualizador
+- Mejoras en la estabilidad de la reproducción en segundo plano

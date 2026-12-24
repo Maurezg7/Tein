@@ -14,7 +14,7 @@ Tu biblioteca, un buscador por plataforma y descargas de música en una sola app
 <a href="#instalación-en-pc"><img src="https://img.shields.io/badge/Linux-deb%20·%20rpm%20·%20Arch%20·%20Void-f9a825?style=for-the-badge&logo=linux&logoColor=white" alt="Descargar para Linux" height="40"></a>
 <a href="https://github.com/Maurezg7/Tein/releases/download/bsd-v1.8.0/tein-1.8.0-freebsd-x86_64.tar.xz"><img src="https://img.shields.io/badge/FreeBSD-tar.xz-ab2b28?style=for-the-badge&logo=freebsd&logoColor=white" alt="Descargar para FreeBSD" height="40"></a>
 
-Versión 1.8.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · <a href="https://github.com/Maurezg7/Tein/releases">Releases</a> · <a href="https://maurezg7.github.io/Tein/site/#descargas">Sitio web</a>
+Versión 1.7.1 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · <a href="https://github.com/Maurezg7/Tein/releases">Releases</a> · <a href="https://maurezg7.github.io/Tein/site/#descargas">Sitio web</a>
 
 <br><br>
 
