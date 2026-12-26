@@ -21,7 +21,7 @@ Versión 1.8.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · 
 ![Rust](https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8.0%20a%2015-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Slint](https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square)
-![APK](https://img.shields.io/badge/APK_universal-22.33%20MB-8b5cf6?style=flat-square)
+![APK](https://img.shields.io/badge/APK_universal-22.23%20MB-8b5cf6?style=flat-square)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-a78bfa?style=flat-square)
 
 </div>
@@ -126,7 +126,7 @@ Versión 1.8.0 · <a href="#instalación-en-pc">Todos los paquetes de PC</a> · 
 ### Liviana
 - Núcleo nativo en Rust, sin Electron ni WebView
 - Las 54 escenas de fondo se dibujan con vectores, sin imágenes. Las 9 tipografías incluidas (VT323 y 8 de títulos en versiones reducidas) suman 314 KB
-- **Peso de descarga:** el APK firmado de **1.7.0 pesa 22,33 MB** (22.328.913 bytes; 21,29 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
+- **Peso de descarga:** el APK firmado de **1.8.0 pesa 22,23 MB** (22.226.513 bytes; 21,20 MiB). Conserva ARM de 32 y 64 bits. Las bibliotecas van comprimidas y Android extrae solo la arquitectura que usa al instalar; el espacio instalado es distinto.
 - Sin cuentas, sin anuncios, sin rastreo
 - Todo se guarda en el teléfono
 
